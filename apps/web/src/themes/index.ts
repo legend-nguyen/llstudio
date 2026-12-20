@@ -5,7 +5,7 @@ import playroom from './playroom';
 import { INFO } from './info';
 import type { ComingSoonTheme, Theme, ThemeInfo } from './types';
 
-export const THEMES: Record<string, ThemeInfo | ComingSoonTheme> = { playroom, ...INFO };
+export const THEMES: Record<string, ThemeInfo | ComingSoonTheme> = INFO;
 const LOAD: Record<string, () => Promise<{ default: Theme }>> = {
   sea: () => import('./sea'), nature: () => import('./nature'), wedding: () => import('./wedding'),
   love: () => import('./love'), winter: () => import('./winter'), tet: () => import('./tet'),

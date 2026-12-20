@@ -58,7 +58,7 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   floor.receiveShadow = true; add(floor);
 
   // shallow water: low-segment grid displaced on the CPU; uv.v = 0 at the shore
-  const WW = 30, WD = 10, wcols = 60, wrows = 20;
+  const WW = 30, WD = 10, wcols = 32, wrows = 12;
   const wgeo = new THREE.PlaneGeometry(WW, WD, wcols, wrows).rotateX(-Math.PI / 2).translate(0, 0, SHORE - WD / 2);
   const wpos = wgeo.attributes.position as THREE.BufferAttribute, wbase = Float32Array.from(wpos.array as Float32Array);
   const [cc, cx] = mkCanvas(4, 256), cg = cx.createLinearGradient(0, 0, 0, 256);
@@ -67,7 +67,7 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   const [ac, ax] = mkCanvas(4, 256), ag = ax.createLinearGradient(0, 0, 0, 256);
   ag.addColorStop(0, '#ffffff'); ag.addColorStop(.75, '#e6e6e6'); ag.addColorStop(.97, '#8a8a8a'); ag.addColorStop(1, '#000000'); // edge fades out under the foam
   ax.fillStyle = ag; ax.fillRect(0, 0, 4, 256);
-  const water = new THREE.Mesh(wgeo, new THREE.MeshPhysicalMaterial({ map: tex(cc), alphaMap: tex(ac), transparent: true, roughness: .07, clearcoat: 1, clearcoatRoughness: .05, depthWrite: false }));
+  const water = new THREE.Mesh(wgeo, new THREE.MeshStandardMaterial({ map: tex(cc), alphaMap: tex(ac), transparent: true, roughness: .07, metalness: .15, depthWrite: false }));
   water.receiveShadow = true; water.renderOrder = 1; add(water);
 
   // foam: a wavy bright front (canvas bottom = sand side) trailing lacy bubbles and a thin sheet towards the sea; x wraps seamlessly
@@ -144,8 +144,9 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   setSun();
 
   const shoreBox = new THREE.Box3(new THREE.Vector3(-WW / 2, -.2, SHORE - WD), new THREE.Vector3(WW / 2, .3, SHORE + .25));
+  let waveTick = 0;
   const pose = (t: number, motesOn = true, frustum?: THREE.Frustum) => {
-    if (!frustum || frustum.intersectsBox(shoreBox)) {
+    if ((!frustum || frustum.intersectsBox(shoreBox)) && waveTick++ % 2 === 0) {
       const swash = Math.sin(t * .8) * .16;
       for (let i = 0; i < wpos.count; i++) {
         const x = wbase[i * 3]!, z0 = wbase[i * 3 + 2]!, f = (SHORE - z0) / WD, edge = Math.pow(1 - f, 8);
@@ -174,8 +175,11 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   return {
     floor, setSun, shadowsMove: true,
     update(_dt, elapsed, paused, motesOn, frustum) {
+      const prevVis = gulls[0]?.g.visible ?? motesOn;
       for (const q of gulls) q.g.visible = motesOn;
-      if (!paused) pose(elapsed, motesOn, frustum);
+      if (paused) return prevVis !== motesOn;
+      pose(elapsed, motesOn, frustum);
+      return true;
     },
     dispose() {
       added.forEach(o => { scene.remove(o); disposeTree(o); });

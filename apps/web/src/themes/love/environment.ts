@@ -112,8 +112,8 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   for (const [z0, z1, x] of [[D.z0 + .06, DZ + .03, LX - .03], [DZ - .03, D.z1 - .06, LX + .02]] as const) add(new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0 - .1, 2.2).rotateY(Math.PI / 2).translate(x, 1.24, (z0 + z1) / 2), glassMat));
 
   // sheer linen curtains either side of the door, gathered in folds; sway is a vertex animation (top edge fixed)
-  const CH = 2.72, cg = merge([[new THREE.PlaneGeometry(.66, CH, 18, 12).rotateY(Math.PI / 2).translate(LX + .13, CH / 2, -2.64), '#F5F0E8'],
-    [new THREE.PlaneGeometry(.78, CH, 18, 12).rotateY(Math.PI / 2).translate(LX + .13, CH / 2, -.02), '#F5F0E8']]);
+  const CH = 2.72, cg = merge([[new THREE.PlaneGeometry(.66, CH, 12, 8).rotateY(Math.PI / 2).translate(LX + .13, CH / 2, -2.64), '#F5F0E8'],
+    [new THREE.PlaneGeometry(.78, CH, 12, 8).rotateY(Math.PI / 2).translate(LX + .13, CH / 2, -.02), '#F5F0E8']]);
   const cpos = cg.attributes.position as THREE.BufferAttribute, cbase = Float32Array.from(cpos.array as Float32Array);
   const curtains = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, transparent: true, opacity: .66, side: THREE.DoubleSide, depthWrite: false })); add(curtains);
 
@@ -158,7 +158,7 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   occ.castShadow = true; add(occ);
 
   // dust motes floating in the beam
-  const MOTES = 240, motePos = new Float32Array(MOTES * 3), moteBase: THREE.Vector3[] = [], mrnd = seeded(7);
+  const MOTES = Math.round(240 * ql.fx), motePos = new Float32Array(MOTES * 3), moteBase: THREE.Vector3[] = [], mrnd = seeded(7);
   const moteGeo = new THREE.BufferGeometry(), moteAttr = new THREE.BufferAttribute(motePos, 3); moteGeo.setAttribute('position', moteAttr);
   const moteMat = new THREE.PointsMaterial({ color: '#FFF0D0', size: .014, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false });
   const motes = new THREE.Points(moteGeo, moteMat); add(motes);
@@ -189,16 +189,20 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
     cpos.needsUpdate = true; cg.computeVertexNormals();
   };
   pose(0);
+  let curtainTick = 0;
   return {
     floor, setSun,
     update(_dt, elapsed, paused, motesOn, frustum) {
-      motes.visible = motesOn && room.night < 1;
-      if (paused) return;
-      if (!frustum || frustum.intersectsBox(curtainBox)) pose(elapsed);
+      const prevVis = motes.visible; motes.visible = motesOn && room.night < 1;
+      if (paused) return prevVis !== motes.visible;
+      let changed = prevVis !== motes.visible;
+      if ((!frustum || frustum.intersectsBox(curtainBox)) && curtainTick++ % 2 === 0) { pose(elapsed); changed = true; }
       if (motes.visible) {
         for (let i = 0; i < MOTES; i++) { const b = moteBase[i]!; motePos[i * 3] = b.x + Math.sin(elapsed * .25 + i) * .06; motePos[i * 3 + 1] = b.y + Math.sin(elapsed * .2 + i * 1.7) * .05; motePos[i * 3 + 2] = b.z + Math.cos(elapsed * .22 + i * .7) * .06; }
         moteAttr.needsUpdate = true;
+        changed = true;
       }
+      return changed;
     },
     dispose() {
       added.forEach(o => { scene.remove(o); disposeTree(o); });

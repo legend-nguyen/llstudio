@@ -98,7 +98,7 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   blooms.castShadow = leaves.castShadow = true; add(blooms, leaves, points(bb, bbc, .04, false));
   // two tall open tubes per spot with a floating candle inside (heights vary, like a row of hurricane vases)
   const tubes = spots.flatMap(([s, z]) => [[s * .76, z, rr(.45, 1.05)], [s * .87, z + .2, rr(.25, .6)]] as const);
-  const glassMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(.065, .06, 1, 16, 1, true), new THREE.MeshPhysicalMaterial({ color: W.crystal, roughness: .05, clearcoat: 1, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide }), tubes.length);
+  const glassMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(.065, .06, 1, 16, 1, true), new THREE.MeshStandardMaterial({ color: W.crystal, roughness: .08, metalness: .1, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), tubes.length);
   const wax = new THREE.InstancedMesh(new THREE.CylinderGeometry(.042, .042, .07, 12), new THREE.MeshStandardMaterial({ color: W.ivory, roughness: .7 }), tubes.length);
   const fl: number[] = [];
   tubes.forEach(([x, z, h], i) => {
@@ -110,7 +110,7 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   const black = new Array<number>(fl.length).fill(0), flames = points(fl, black, .08, true), halos = points(fl, [...black], .6, true);
   add(flames, halos);
   const fcol = flames.geometry.attributes.color as THREE.BufferAttribute, hcol = halos.geometry.attributes.color as THREE.BufferAttribute;
-  for (const [s, z] of [[-1, 2.3], [1, 2.3], [-1, 4.5], [1, 4.5]] as const) { const pl = new THREE.PointLight('#FFB870', 1.2, 3.5, 2); pl.position.set(s * .9, .5, z); add(pl); }
+  for (const z of [2.3, 4.5] as const) { const pl = new THREE.PointLight('#FFB870', 1.8, 5.5, 2); pl.position.set(0, .55, z); add(pl); }
 
   // backdrop (−z), framed for the overview camera: floral cloud with crystal strands down to the stage, banana leaves, full-width truss
   const CN = 360, CZ = -2.75, cloud = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: .75, flatShading: true }), CN), cp: number[] = [], cpc: number[] = [];
@@ -217,8 +217,10 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   return {
     floor, setSun,
     update(_dt, elapsed, paused, motesOn, frustum) {
-      petals.visible = sparkles.visible = motesOn;
-      if (!paused) pose(elapsed, motesOn, frustum);
+      const prevVis = petals.visible; petals.visible = sparkles.visible = motesOn;
+      if (paused) return prevVis !== motesOn;
+      pose(elapsed, motesOn, frustum);
+      return true;
     },
     dispose() {
       added.forEach(o => { scene.remove(o); disposeTree(o); });

@@ -112,14 +112,16 @@ it('off-screen room backdrops skip CPU vertex/instance updates when the camera f
   };
   const openBook = frustumAt([0, 3.4, 1.26], [0, .04, .02]), overview = frustumAt([.45, 6.0, 3.6], [.25, 0, -.45]);
 
-  // sea: 1281-vertex water plane sits at z ≤ -2.4, outside the open-book view
+  // sea: 429-vertex water plane sits at z ≤ -2.4, outside the open-book view (throttled to every 2nd frame)
   const seaScene = new THREE.Scene(), sea = getTheme('sea').buildEnvironment(seaScene, {} as THREE.WebGLRenderer, QUALITY_LEVELS[0]);
-  const water = seaScene.children.find(o => o instanceof THREE.Mesh && o.renderOrder === 1 && (o.geometry.attributes.position?.count ?? 0) > 1000) as THREE.Mesh;
+  const water = seaScene.children.find(o => o instanceof THREE.Mesh && o.renderOrder === 1 && (o.geometry.attributes.position?.count ?? 0) > 400) as THREE.Mesh;
   const wSnap = () => Array.from((water.geometry.attributes.position as THREE.BufferAttribute).array);
   const w0 = wSnap();
   sea.update(.016, 1.5, false, false, openBook);
+  sea.update(.016, 1.52, false, false, openBook);
   expect(wSnap()).toEqual(w0);
   sea.update(.016, 1.5, false, false, overview);
+  sea.update(.016, 1.52, false, false, overview);
   expect(wSnap()).not.toEqual(w0);
   sea.dispose();
 

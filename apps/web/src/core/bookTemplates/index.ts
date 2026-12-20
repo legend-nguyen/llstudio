@@ -244,6 +244,34 @@ export const BOOK_TEMPLATES: BookTemplate[] = [
         from(th, 'yearInReview', 'Một năm nhìn lại'),
         from(th, 'seeYou', 'Hẹn mùa sau'),
       ] }; } }),
+  def({ key: 'christmasParty', name: 'Tiệc Giáng sinh', description: 'Tiệc cuối năm của công ty, văn phòng: thiệp mời, chương trình, bốc thăm quà, giải thưởng, ảnh tiệc và lời chúc.', themeKey: 'winter', variant: 'christmas', tags: ['Lễ hội', 'Giáng sinh', 'Công ty'],
+    fields: ['name1', 'date', 'place', 'title'], labels: { name1: 'Công ty / nhóm', date: 'Ngày tiệc', place: 'Địa điểm' },
+    defaults: { name1: 'Cả đội', date: '2026-12-24', place: 'Sảnh tầng 5', title: 'Tiệc Giáng sinh', name2: '' },
+    make: th => { const k = kit(th, { head: 'script', accent: '#B3263A' }), gold = { color: '#B3263A', color2: '#E0B44C' };
+      const PROGRAM = [['18:00', 'Đón khách, chụp ảnh cây thông'], ['18:30', 'Khai tiệc, nhìn lại một năm'], ['19:00', 'Tiệc tối'], ['19:45', 'Trò chơi và bốc thăm quà'], ['20:30', 'Trao giải cuối năm'], ['21:00', 'Ảnh tập thể, chia tay']] as const;
+      return {
+        coverBg: 'snowNight', site: { accent: '', sub: '{name1} · {date} · {place}' },
+        cover: cover(k, { kicker: '{name1} trân trọng mời', title: '{title}', sub: '{date} · {place}', art: 'giftUnwrap', dark: true }),
+        pages: [
+          letter(k, { title: 'Thư mời', sign: '— {name1}', bg: 'velvet', sticker: 'holly',
+            body: 'Một năm làm việc cùng nhau sắp khép lại. Mời bạn đến chung vui tiệc cuối năm: ăn tối, trò chơi, bốc thăm quà và thật nhiều tiếng cười.\nThời gian: {date}\nĐịa điểm: {place}\nMang theo: một món quà nhỏ để bốc thăm' }),
+          k.page('Chương trình', 'paper', [
+            k.text('Chương trình tiệc', k.st.head, 64, k.st.ink, { x: 60, y: 36, w: 680, h: 84 }),
+            k.text('{date} · {place}', k.st.note, 28, k.st.accent, { x: 64, y: 120, w: 680, h: 40 }),
+            ...PROGRAM.flatMap(([t, s], i) => [
+              k.text(t, 'display', 28, k.st.accent, { x: 70, y: 190 + i * 66, w: 110, h: 44 }),
+              k.text(s, k.st.note, 30, k.st.soft, { x: 190, y: 186 + i * 66, w: 560, h: 44 }),
+            ]),
+            k.sticker('bell', 820, 70, 120, { ...gold, anim: 'wiggle' }),
+            k.sticker('gift', 790, 380, 160, { ...gold, rot: 6 }),
+          ]),
+          from(th, 'giftTags', 'Bốc thăm tặng quà', { 'Thẻ quà tặng': 'Bốc thăm tặng quà' }),
+          gallery(k, { title: 'Giải thưởng cuối năm', captions: ['Chăm chỉ nhất năm', 'Cây hài của đội', 'Đồng đội tận tâm'], bg: 'paper', sticker: 'star' }),
+          from(th, 'polaroids', 'Khoảnh khắc buổi tiệc', { 'Khoảnh khắc đáng nhớ': 'Khoảnh khắc buổi tiệc', 'Bữa tối đầu mùa': 'Khai tiệc', 'Đêm tuyết đầu tiên': 'Trò chơi tập thể', 'Cả nhà bên lò sưởi': 'Ảnh cả đội' }),
+          from(th, 'yearInReview', 'Một năm cùng nhau', { 'Một năm nhìn lại': 'Một năm cùng nhau' }),
+          from(th, 'seeYou', 'Hẹn tiệc năm sau', { 'Hẹn mùa sau': 'Hẹn năm sau',
+            'Tuyết sẽ tan, đèn sẽ cất vào hộp, nhưng chỗ ngồi cạnh lò sưởi vẫn luôn để dành cho bạn.': 'Cảm ơn mọi người vì một năm đã cùng nhau cố gắng. Chúc cả đội một mùa lễ ấm áp và một năm mới thật nhiều niềm vui.' }),
+        ] }; } }),
   def({ key: 'tetFamily', name: 'Tết nhà mình', description: 'Thiệp chúc Tết, ảnh cả nhà, lời chúc, khoảnh khắc ngày Tết và mục tiêu năm mới.', themeKey: 'tet', variant: 'mai', tags: ['Lễ hội', 'Tết', 'Gia đình'],
     fields: ['name1', 'date', 'title'], labels: { name1: 'Gia đình', date: 'Mùng Một' }, defaults: { name1: 'Nhà mình', date: '2026-02-17', title: 'Tết nhà mình', name2: '', place: '' },
     make: th => { const k = kit(th, { head: 'brush', accent: '#C62828' }); return {

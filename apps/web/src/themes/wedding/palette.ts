@@ -17,7 +17,7 @@ export const SWATCHES = [W.ivory, W.white, W.blush, '#F7E1E6', W.rose, W.champag
 /** Script face for names and wishes (Google Fonts, Vietnamese subset). */
 export const SCRIPT = '"Dancing Script", "Playfair Display", cursive';
 
-export const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+export const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 2 : 4; return t; };
 export const satin = (color: THREE.ColorRepresentation, rough = .55) => new THREE.MeshStandardMaterial({ color, roughness: rough });
 /** Clear glass without transmission (cheap): see-through, glossy. */
 export const glass = (color: THREE.ColorRepresentation = W.crystal, opacity = .28) =>

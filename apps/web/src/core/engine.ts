@@ -77,6 +77,7 @@ export class Engine {
   readonly ray = new THREE.Raycaster();
   private drag: { t: Turn; idx: number; x: number; th0: number; moved: boolean } | null = null;
   private down: [number, number] | null = null; private hoverToy: string | null = null;
+  private hoverDirty = false; private hoverPt = { clientX: 0, clientY: 0 };
   private zoom = 1; private pts = new Map<number, [number, number]>(); private pinch = 0; // overview zoom: wheel / pinch / + − 0 in view mode
   private siteBack = 0; private siteRev = 0;
   private q = 0; // QUALITY_LEVELS index, raised by the loop on slow GPUs (phones, integrated graphics) unless the visitor picked one
@@ -363,8 +364,9 @@ export class Engine {
     this.lightbox = null; this.emit('lightbox', null);
     if (this.lbResume) this.slides.resume();
   }
-  /** Hover lift of the photo under the pointer: repaints only the pages it leaves / enters. */
+  /** Hover lift of the photo under the pointer: repaints only the pages it leaves / enters (skipped on touch devices). */
   private setLift(v: { surf: string; id: string } | null) {
+    if (this.maxShadow === 2048 && v) return; // coarse pointer (touch): no hover cursor, skip extra page repaint
     const o = this.book.opts, cur = o.liftId; if ((v?.id ?? null) === cur) return;
     for (const s of [this.doc.cover, ...this.doc.pages]) if (s.elements.some(e => e.id === cur)) this.book.markDirty(s.id);
     o.liftId = v?.id ?? null; if (v) this.book.markDirty(v.surf);
@@ -496,6 +498,10 @@ export class Engine {
       if (drag.moved) { drag.t.tw = null; drag.t.theta = clamp(drag.th0 - dx / (this.pagePx() * 1.6) * Math.PI, 0, Math.PI); drag.t.dirty = true; }
       return;
     }
+    this.hoverPt = { clientX: e.clientX, clientY: e.clientY }; this.hoverDirty = true;
+  };
+  private updateHover() {
+    this.setNdc(this.hoverPt);
     const p = this.book.pick(this.ray);
     this.book.hovered = p?.surfId ?? null;
     const toy = this.toys.pick(this.ray);
@@ -504,8 +510,8 @@ export class Engine {
     const data = p?.surfId && this.book.spread > 0 ? this.book.data(p.surfId) : undefined, z = data && p ? zoomTarget(data, p.x, p.y) : null;
     this.setLift(z && data ? { surf: data.id, id: z.id } : null);
     this.canvas.style.cursor = this.linkAt(p) || p || toy ? 'pointer' : 'default';
-  };
-  private onLeave = () => { this.book.hovered = null; if (this.mode === 'view') this.setLift(null); this.mouse.set(0, 0); this.pts.clear(); this.pinch = 0; };
+  }
+  private onLeave = () => { this.hoverDirty = false; this.book.hovered = null; if (this.mode === 'view') this.setLift(null); this.mouse.set(0, 0); this.pts.clear(); this.pinch = 0; };
   private onUp = (e: PointerEvent) => {
     this.pts.delete(e.pointerId); if (this.pts.size < 2) this.pinch = 0;
     if (this.mode !== 'view') return;
@@ -567,17 +573,8 @@ export class Engine {
       const raw = clock.getDelta(), dt = Math.min(raw, .05), { book, camera } = this;
       const sleep = document.hidden || (this.paused && !this.needRender && !book.dirty.size);
       if (sleep && !first) { this.video.sync(); return; }
+      const needDraw = first || this.needRender;
       this.needRender = false;
-      // skip the first 3 s (shader compile / texture uploads), paused frames and tab-switch gaps; judge every 120 frames
-      if (!this.paused && raw < .25 && performance.now() - t0 > 3000) fr.push(raw);
-      if (fr.length === 120) {
-        const med = fr.sort((a, b) => a - b)[60]!, was = this.qProbe; fr.length = 0;
-        if (this.autoQ && !this.qStop) {
-          const r = judgeQuality(this.q, med, was, devicePixelRatio, this.maxShadow); this.qProbe = r.probe; this.qStop = !!r.stop;
-          if (was?.from === 0 && !r.stop) this.toast('Máy hơi yếu nên hình đã được giảm độ nét để mượt hơn — bấm để chọn chất lượng ⚙', this.mode === 'view' ? 'quality' : undefined);
-          if (r.q !== this.q) this.applyQuality(r.q, true);
-        }
-      }
       if (!this.paused) elapsed += dt;
       const moved = book.update(dt, this.mode === 'edit' && this.tab === 'page');
       this.cameraTarget();
@@ -591,13 +588,31 @@ export class Engine {
         camera.position.copy(this.camPos); camera.lookAt(this.camLook); camera.updateMatrixWorld();
       }
       if (this.mode === 'edit' && this.tab === 'page' && (moved || camMoved || this.stagesDirty || book.isTurning() !== this.wasTurning)) this.placeStages();
-      this.voiceFrame(); this.video.sync(); book.tick(dt, this.paused);
+      if (this.hoverDirty) {
+        this.hoverDirty = false;
+        if (this.mode === 'view' && !this.drag && !this.pinch && !this.paused) this.updateHover();
+      }
+      this.voiceFrame(); this.video.sync();
+      const painted = book.tick(dt, this.paused);
       const toys = this.toys.update(dt, this.paused, this.audio.isPlaying), motes = this.doc.scene.motes !== false;
       this.frustum.setFromProjectionMatrix(this.projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      this.env?.update(dt, elapsed, this.paused, motes, this.frustum);
+      const envChanged = this.env?.update(dt, elapsed, this.paused, motes, this.frustum);
       // shortcut: steady animation (spinners, ticks, gulls) re-renders shadows every 3rd frame only; make it every frame if the lag shows
-      if (motes !== this.motes) { this.motes = motes; this.renderer.shadowMap.needsUpdate = true; } // gulls appear / vanish
+      const motesChanged = motes !== this.motes;
+      if (motesChanged) { this.motes = motes; this.renderer.shadowMap.needsUpdate = true; } // gulls appear / vanish
       if (moved || toys === 'now' || ((toys === 'anim' || (this.env?.shadowsMove && motes && !this.paused)) && ++this.shadowTick % 3 === 0)) this.renderer.shadowMap.needsUpdate = true;
+      const shouldRender = needDraw || moved || camMoved || painted || !!book.videoSurf || toys !== null || !!this.toys.ringFor || motesChanged || envChanged !== false || this.renderer.shadowMap.needsUpdate;
+      if (!shouldRender) return;
+      // skip the first 3 s (shader compile / texture uploads), paused frames and tab-switch gaps; judge every 120 rendered frames
+      if (!this.paused && raw < .25 && performance.now() - t0 > 3000) fr.push(raw);
+      if (fr.length === 120) {
+        const med = fr.sort((a, b) => a - b)[60]!, was = this.qProbe; fr.length = 0;
+        if (this.autoQ && !this.qStop) {
+          const r = judgeQuality(this.q, med, was, devicePixelRatio, this.maxShadow); this.qProbe = r.probe; this.qStop = !!r.stop;
+          if (was?.from === 0 && !r.stop) this.toast('Đã tối ưu hiển thị để lật sách mượt hơn — bấm để chọn chất lượng ⚙', this.mode === 'view' ? 'quality' : undefined);
+          if (r.q !== this.q) this.applyQuality(r.q, true);
+        }
+      }
       this.renderer.render(this.scene, camera);
       if (first) { first = false; onFirstFrame(); }
     });

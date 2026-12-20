@@ -1,7 +1,7 @@
 // Playroom 'musicbox': a music-box melody (random walk on C pentatonic, pulled to chord tones) over soft triangle pads.
 import { clamp } from '@bs/shared';
-import { genTrack, mtof, note, pick, themeMusic, wave } from '../core/audio/synth';
-import { MUSIC_MANIFEST } from './music.manifest';
+import { genTrack, mtof, note, pick, themeMusic, wave } from '../../core/audio/synth';
+import { MUSIC_MANIFEST } from '../music.manifest';
 
 const PROGS = [[[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]]]; // C Am F G · C G Am F
 const SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91];
@@ -20,3 +20,4 @@ const musicbox = () => {
 };
 
 export const music = themeMusic('playroom', { musicbox }, MUSIC_MANIFEST.playroom);
+

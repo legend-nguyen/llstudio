@@ -1,7 +1,8 @@
-// The eager part of each lazily loaded theme: pickers and the music library need it before (or without) the theme's
+// The eager part of each theme: pickers and the music library need it before (or without) the theme's
 // 3D room and page art, which load with loadTheme (./index). Each theme's index.ts spreads its entry.
 import { music as love } from './love/music';
 import { music as nature } from './nature/music';
+import { music as playroom } from './playroom/music';
 import { music as sea } from './sea/music';
 import { music as tet } from './tet/music';
 import type { ThemeInfo } from './types';
@@ -10,6 +11,7 @@ import { music as winter } from './winter/music';
 
 // previews are literal hex: the themes' palette.ts re-export 3D helpers (BufferGeometryUtils) that must stay in the lazy chunks
 export const INFO = {
+  playroom: { key: 'playroom', name: 'Phòng chơi vui nhộn', tagline: 'Sàn gỗ thông, nắng chiều, đồ chơi gỗ', preview: ['#6E3F18', '#F6BD22', '#E2452C', '#2B7CDC'], music: playroom },
   sea: { key: 'sea', name: 'Du lịch biển', tagline: 'Bãi cát, sóng vỗ, vỏ sò, phao bơi', preview: ['#f3dcae', '#29b6d8', '#ff7a59', '#ffffff'], music: sea },
   nature: { key: 'nature', name: 'Thiên nhiên', tagline: 'Rừng, sông, núi — gỗ rêu và nắng sớm', preview: ['#3f6b3a', '#8fbf6a', '#5aa6c8', '#d9c48f'], music: nature },
   wedding: { key: 'wedding', name: 'Lễ cưới', tagline: 'Lễ đường hoa, nến lung linh, rèm pha lê', preview: ['#FBF7F1', '#F2C4CE', '#C9A45C', '#8FA58A'], music: wedding },

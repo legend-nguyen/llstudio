@@ -10,5 +10,5 @@ export const P: Palette = {
 };
 export const SWATCHES = [NAT.moss, NAT.leaf, NAT.river, NAT.bark, NAT.sand, NAT.berry, NAT.ink, P.cream, NAT.sun, NAT.pine, '#e7d9b0', '#9cc7d9'];
 
-export const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+export const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 2 : 4; return t; };
 export const matte = (color: THREE.ColorRepresentation, rough = .85) => new THREE.MeshStandardMaterial({ color, roughness: rough, flatShading: true });

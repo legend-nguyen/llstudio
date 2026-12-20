@@ -16,7 +16,8 @@ export interface MailboxStyle { paper: string; cardBg: string | string[]; cardBo
 export interface Environment {
   floor: THREE.Mesh;
   setSun(az?: number, el?: number, intensity?: number): void;
-  update(dt: number, elapsed: number, paused: boolean, motes: boolean, frustum?: THREE.Frustum): void;
+  /** Returns `false` when nothing in the environment changed this frame (lets the engine skip an idle render). */
+  update(dt: number, elapsed: number, paused: boolean, motes: boolean, frustum?: THREE.Frustum): boolean | void;
   /** update() moves shadow-casting objects (while motes are on): the engine then re-renders shadows every few frames. */
   shadowsMove?: boolean;
   /** Themes with `variants`: show that variant's objects (unknown/absent key = the first). Must only add/remove the

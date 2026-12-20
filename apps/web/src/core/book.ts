@@ -64,7 +64,7 @@ export class Book {
   leaves: Leaf[] = []; spine!: THREE.Mesh; coverPivot!: THREE.Group;
 
   constructor(public scene: THREE.Scene, renderer: THREE.WebGLRenderer, private assetUrl: RenderCtx['assetUrl']) {
-    this.aniso = renderer.capabilities.getMaxAnisotropy();
+    this.aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), matchMedia('(pointer: coarse)').matches ? 2 : 4);
     scene.add(this.group);
   }
   surface(id: string, w = PX, h = PY): PageSurface {
@@ -159,10 +159,14 @@ export class Book {
     s.cv.width = w * k; s.cv.height = h * k; s.k = k; s.tex.dispose(); this.dirty.add(s.id);
   }
   paintAll() { this.markAll(); this.flush(); }
-  flush() { for (const id of this.dirty) this.paint(id, this.playing.has(id)); this.dirty.clear(); }
+  flush(): boolean {
+    if (!this.dirty.size) return false;
+    for (const id of this.dirty) this.paint(id, this.playing.has(id));
+    this.dirty.clear(); return true;
+  }
 
   // hovered / previewed pages play their animations at 30 fps
-  tick(dt: number, paused: boolean) {
+  tick(dt: number, paused: boolean): boolean {
     const want = this.want, vis = this.visibleSurfaces(); want.clear();
     if (!paused) {
       if (this.playAll) { for (const v of vis) if (isAnimated(this.data(v.id))) want.add(v.id); }
@@ -172,9 +176,9 @@ export class Book {
     for (const id of want) { this.playing.add(id); this.surface(id).t += dt; }
     this.frameAcc += dt;
     if (this.frameAcc > 1 / 30) { this.frameAcc = 0; for (const id of this.playing) this.dirty.add(id); }
-    // animating pages (and the page a clip plays on) stay 1×: repainting / uploading 4× the pixels at 30 fps is what lagged
-    for (const s of this.surfaces.values()) this.setScale(s, vis.some(v => v.id === s.id) && !this.playing.has(s.id) && s.id !== this.videoSurf ? SHARP : 1);
-    this.flush();
+    // animating pages (and the page a clip plays on) stay 1×: avoids reallocating/uploading 4× the pixels on hover or at 30 fps
+    for (const s of this.surfaces.values()) this.setScale(s, vis.some(v => v.id === s.id) && !isAnimated(this.data(s.id)) && s.id !== this.videoSurf ? SHARP : 1);
+    return this.flush();
   }
 
   /* ---- turning ---- */

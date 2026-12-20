@@ -37,7 +37,8 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
 
   // floor: gạch tàu (≈45 cm terracotta tiles, grout, worn patches) + the chiếu cói mat painted in
   const FLOOR = 18, FPX = 2048, S = FPX / FLOOR, px = (v: number) => (v + FLOOR / 2) * S, tile = .45 * S;
-  const [fc, fx] = mkCanvas(ql.tex, ql.tex); fx.scale(ql.tex / FPX, ql.tex / FPX); // drawn in FPX units at the tier's texture size fx.fillStyle = '#7A3A24'; fx.fillRect(0, 0, FPX, FPX);
+  const [fc, fx] = mkCanvas(ql.tex, ql.tex); fx.scale(ql.tex / FPX, ql.tex / FPX); // drawn in FPX units at the tier's texture size
+  fx.fillStyle = '#7A3A24'; fx.fillRect(0, 0, FPX, FPX);
   for (let y = 0; y < FPX; y += tile) for (let x = 0; x < FPX; x += tile) {
     fx.fillStyle = `hsl(${rr(12, 19)},${rr(46, 58)}%,${rr(40, 49)}%)`; fx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
     for (let k = 0; k < 3; k++) { const g = fx.createRadialGradient(x + rr(0, tile), y + rr(0, tile), 0, x + tile / 2, y + tile / 2, tile * rr(.3, .7)); g.addColorStop(0, `rgba(${rnd() < .5 ? '235,170,130' : '90,40,20'},${rr(.05, .16)})`); g.addColorStop(1, 'rgba(0,0,0,0)'); fx.fillStyle = g; fx.fillRect(x + 2, y + 2, tile - 4, tile - 4); }
@@ -134,13 +135,14 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   return {
     floor, setSun, setVariant,
     update(dt, elapsed, paused, motesOn) {
-      petals.visible = motesOn;
-      if (paused || !motesOn) return;
+      const vis = petals.visible; petals.visible = motesOn;
+      if (paused || !motesOn) return vis !== motesOn;
       for (const f of P) {
         if (f.rest) { f.rest -= dt; if (f.rest <= 0) { f.rest = 0; spawn(f.p).y = 3.2; } continue; }
         f.p.y -= f.v * Math.min(dt, .1); if (f.p.y <= .01) { f.p.y = .01; f.rest = rr(1.5, 4); } // lies on the tiles a moment, then falls again
       }
       placePetals(elapsed);
+      return true;
     },
     dispose() {
       if (cur) { scene.remove(cur.g); disposeTree(cur.g); cur = null; }

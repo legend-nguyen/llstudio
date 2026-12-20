@@ -155,8 +155,10 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   return {
     floor, setSun,
     update(_dt, elapsed, paused, motesOn, frustum) {
-      leaves.visible = motesOn;
-      if (!paused) pose(elapsed, motesOn, frustum);
+      const prevVis = leaves.visible; leaves.visible = motesOn;
+      if (paused) return prevVis !== motesOn;
+      pose(elapsed, motesOn, frustum);
+      return true;
     },
     dispose() {
       added.forEach(o => { scene.remove(o); disposeTree(o); });

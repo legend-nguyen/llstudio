@@ -196,9 +196,9 @@ function drawEl(c: Ctx2D, el: Element, ctx: RenderCtx) {
       c.fillText(expandTokens(el.label, new Date()), w / 2, h / 2 + 1); c.textAlign = 'left'; break;
     }
     case 'image': {
-      if (el.id === ctx.liftId) { // the shadow needs an opaque shape: a contain-fit photo just rises
+      if (el.id === ctx.liftId) { // flat offset shadow + subtle lift: avoids expensive Canvas 2D shadowBlur on hover repaints
         c.translate(0, -6);
-        if (el.fit !== 'contain') { c.save(); c.shadowColor = 'rgba(40,20,5,.45)'; c.shadowBlur = 22; c.shadowOffsetY = 10; c.fillStyle = '#fff'; rrect(c, 0, 0, w, h, el.radius || 0); c.fill(); c.restore(); }
+        if (el.fit !== 'contain') { c.fillStyle = 'rgba(40,20,5,.24)'; rrect(c, 0, 8, w, h, el.radius || 0); c.fill(); }
       }
       c.save(); rrect(c, 0, 0, w, h, el.radius || 0); c.clip();
       if (el.src?.startsWith('art:')) {
@@ -232,7 +232,8 @@ function drawEl(c: Ctx2D, el: Element, ctx: RenderCtx) {
     }
     case 'bubble': {
       const r = Math.min(28, h / 2), tail = el.tail || 'left';
-      c.fillStyle = el.bg; c.shadowColor = 'rgba(60,25,5,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4;
+      c.fillStyle = el.bg;
+      if (!ctx.playing) { c.shadowColor = 'rgba(60,25,5,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4; }
       rrect(c, 0, 0, w, h, r); c.fill();
       if (tail !== 'none') { c.beginPath(); const tx = tail === 'left' ? 34 : w - 34, d = tail === 'left' ? -1 : 1; c.moveTo(tx - 14, h - 2); c.lineTo(tx + d * 22, h + 22); c.lineTo(tx + 14, h - 2); c.fill(); }
       c.shadowColor = 'transparent';
@@ -276,19 +277,25 @@ export const fmtMs = (ms: number) => { const s = Math.round(ms / 1000); return `
 /** A flat line until the clip is recorded (or a clip without peaks). */
 const FLAT = Array<number>(64).fill(80);
 /** Voice note card, local coordinates 0..w × 0..h: play / pause button, waveform (played part solid), m:ss, label. */
-export function drawVoice(c: Ctx2D, el: VoiceElement, ctx: Pick<RenderCtx, 'theme' | 'voice'>) {
-  const { w, h } = el, pal = ctx.theme.palette, v = ctx.voice?.id === el.id ? ctx.voice : null, minimal = el.style === 'minimal';
+export function drawVoice(c: Ctx2D, el: VoiceElement, ctx: Pick<RenderCtx, 'theme' | 'voice' | 'playing'>) {
+  const { w, h } = el, pal = ctx.theme.palette, v = ctx.voice?.id === el.id ? ctx.voice : null, minimal = el.style === 'minimal', soft = !ctx.playing && !v;
   const ink = minimal ? el.color : pal.ink, peaks = el.peaks?.length ? el.peaks : FLAT;
   let bx: number, by: number, bw: number, bh: number; // waveform box, set per style
   if (el.style === 'cassette') {
-    c.fillStyle = pal.cream; c.shadowColor = 'rgba(60,25,5,.22)'; c.shadowBlur = 12; c.shadowOffsetY = 4; rrect(c, 0, 0, w, h, 12); c.fill(); c.shadowColor = 'transparent';
+    c.fillStyle = pal.cream;
+    if (soft) { c.shadowColor = 'rgba(60,25,5,.22)'; c.shadowBlur = 12; c.shadowOffsetY = 4; }
+    rrect(c, 0, 0, w, h, 12); c.fill(); c.shadowColor = 'transparent';
     c.strokeStyle = pal.ink; c.lineWidth = 3; c.stroke();
     c.fillStyle = el.color; rrect(c, 10, 10, w - 20, h * .32, 6); c.fill(); // label strip
     const r = Math.min(h * .2, w * .1), cy = h * .66;
     for (const cx of [w * .2, w * .8]) { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = pal.ink; c.fill(); c.beginPath(); c.arc(cx, cy, r * .45, 0, Math.PI * 2); c.fillStyle = pal.cream; c.fill(); }
     bx = w * .2 + r + 10; bw = w * .6 - 2 * r - 20; by = cy - r; bh = 2 * r;
   } else {
-    if (!minimal) { c.fillStyle = el.color; c.shadowColor = 'rgba(60,25,5,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4; rrect(c, 0, 0, w, h, h / 2); c.fill(); c.shadowColor = 'transparent'; }
+    if (!minimal) {
+      c.fillStyle = el.color;
+      if (soft) { c.shadowColor = 'rgba(60,25,5,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 4; }
+      rrect(c, 0, 0, w, h, h / 2); c.fill(); c.shadowColor = 'transparent';
+    }
     const d = h * .62; bx = h * .19 + d + h * .2; by = h * .22; bh = h * .56; bw = w - bx - h * .2 - Math.min(70, w * .18);
     // play / pause button
     c.beginPath(); c.arc(h * .19 + d / 2, h / 2, d / 2, 0, Math.PI * 2); c.fillStyle = ink; c.fill();

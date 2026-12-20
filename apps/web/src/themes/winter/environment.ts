@@ -272,8 +272,8 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
   return {
     floor, setSun, setVariant,
     update(dt, elapsed, paused, motesOn, frustum) {
-      snow.visible = sparks.visible = motesOn;
-      if (paused) return;
+      const prevVis = snow.visible; snow.visible = sparks.visible = motesOn;
+      if (paused) return prevVis !== motesOn;
       const t = elapsed, fk = .86 + Math.sin(t * 11) * .07 + Math.sin(t * 17.3) * .05 + Math.sin(t * 29.1) * .03;
       fireL.intensity = fireBase * fk; accentL.intensity = accentBase * (.95 + Math.sin(t * 6.3) * .05);
       emberMat.opacity = (.35 + .35 * night) * fk;
@@ -295,6 +295,7 @@ export function buildEnvironment(scene: THREE.Scene, _r: THREE.WebGLRenderer, ql
           sparkGeo.attributes.position!.needsUpdate = sparkGeo.attributes.color!.needsUpdate = true;
         }
       }
+      return true;
     },
     dispose() {
       if (cur) { scene.remove(cur.v.group); disposeTree(cur.v.group); cur = null; }

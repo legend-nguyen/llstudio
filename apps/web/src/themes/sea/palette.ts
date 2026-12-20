@@ -10,5 +10,5 @@ export const P: Palette = {
 };
 export const SWATCHES = [SEA.coral, SEA.ocean, SEA.sun, SEA.deep, P.green, P.cream, SEA.white, SEA.sand, SEA.ink, '#ff9fb2', '#7fd8e8', '#ffb347'];
 
-export const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-export const paint = (color: THREE.ColorRepresentation, gloss = .45) => new THREE.MeshPhysicalMaterial({ color, roughness: gloss, clearcoat: .5, clearcoatRoughness: .3 });
+export const tex = (cv: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 2 : 4; return t; };
+export const paint = (color: THREE.ColorRepresentation, gloss = .45) => new THREE.MeshStandardMaterial({ color, roughness: gloss });
