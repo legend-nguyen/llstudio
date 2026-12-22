@@ -1,8 +1,11 @@
 import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { startFonts } from './core/render';
 import { initAccount, initShared } from './ui/auth';
 import './styles/app.css';
+
+startFonts();
 
 // dev-only route; the import is dead code in production builds
 const DebugPages = import.meta.env.DEV && location.hash === '#debug-pages' ? lazy(() => Promise.all([import('./debug/DebugPages'), import('./themes').then(m => m.loadAllThemes())]).then(([m]) => m)) : null;

@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   CAMERA_FAR, CAMERA_FOV, CAMERA_NEAR, CAMERA_UP, CH, COVER_H, CW, PH, PW, QUALITY_LEVELS, PX, parseQuality, type Quality, PY, TONE_MAPPING_EXPOSURE, judgeQuality, type QualityProbe,
-  History, clamp, defaultMusic, hasTokens, hitTest, parseDoc, slideshowSettings, spreadSeconds, videoTarget, voiceTarget, zoomTarget, type Doc, type DocSnapshot, type DocStore, type MusicSettings, type Page, type Surface, type VoiceElement,
+  History, clamp, defaultMusic, hasTokens, hitTest, parseDoc, slideshowSettings, spreadSeconds, videoTarget, voiceTarget, zoomTarget, type Doc, type DocSnapshot, type DocStore, type FontKey, type MusicSettings, type Page, type Surface, type VoiceElement,
 } from '@bs/shared';
 import { Book, type PickResult, type Turn } from './book';
 import { ToyManager } from './toys';
 import { AudioManager, type AudioState } from './audio/AudioManager';
-import { clearImages, fontsReady, hasFont, isAnimated, loadFonts, onImageLoaded, tocLayout, usedFonts } from './render';
+import { clearImages, earlyFontWait, fontsReady, hasFont, isAnimated, loadFonts, onImageLoaded, tocLayout, usedFonts } from './render';
 import { VideoPlayer } from './video/player';
 import { ANIM_LOOP_S, Slideshow, cameraMotion, drift, type SlideState } from './slideshow';
 import { getTheme, loadTheme } from '../themes';
@@ -82,7 +82,8 @@ export class Engine {
   private siteBack = 0; private siteRev = 0;
   private q = 0; // QUALITY_LEVELS index, raised by the loop on slow GPUs (phones, integrated graphics) unless the visitor picked one
   private autoQ = true; private shadowTick = 0; private motes = true; private qProbe: QualityProbe = null; private qStop = false;
-  private maxShadow = matchMedia('(pointer: coarse)').matches ? 2048 : 4096; // a 4096² map (64 MB) re-rendered on every page-turn frame is too much for phones
+  private coarse = matchMedia('(pointer: coarse)').matches; // phone / tablet
+  private compiled: Promise<unknown> = Promise.resolve();
   private needRender = true; private stagesDirty = true; private wasTurning = false;
   private projScreen = new THREE.Matrix4(); private frustum = new THREE.Frustum();
   private stages = new Map<string, { el: HTMLElement; surf: HTMLElement }>();
@@ -97,6 +98,11 @@ export class Engine {
 
     let saved: string | null = null; try { saved = localStorage.getItem(QUALITY_KEY); } catch { /* storage off: auto */ }
     this.setQuality(parseQuality(saved));
+    if (this.autoQ) { // start where auto ended earlier in this tab (F5, sign-in), else one step down on a low-memory phone, instead of lagging until the first verdict
+      let q: string | null = null; try { q = sessionStorage.getItem(QUALITY_KEY); } catch { /* storage off */ }
+      const lvl = parseQuality(q), weak = this.coarse && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+      if (lvl !== 'auto' || weak) this.applyQuality(lvl === 'auto' ? 1 : lvl, true);
+    }
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.envRT = this.bakeEnv();
     this.scene.environmentIntensity = 0.35;
@@ -134,8 +140,9 @@ export class Engine {
       this.readOnly = true;
     }
     if (!doc) { const t = (await import('./bookTemplates')).randomTemplate(); doc = parseDoc(t.build(await loadTheme(t.themeKey), {})); }
-    const [theme] = await Promise.all([loadTheme(doc.theme), fontsReady(), loadFonts(doc)]); // themes other than playroom are lazy chunks
-    await loadFonts(doc, theme); // mailbox / 3D-scene fonts (e.g. Tết porch plaque & couplets) before building the room
+    // themes other than playroom are lazy chunks; their mailbox / 3D-scene fonts (e.g. Tết porch plaque & couplets) should be there before building the room (syncDoc rebuilds it if they come later)
+    const loading = loadTheme(doc.theme), fonts = Promise.all([fontsReady(), loadFonts(doc), loading.then(t => loadFonts(doc, t))]);
+    await Promise.race([fonts, earlyFontWait()]); const theme = await loading;
     if (this.disposed) return;
     this.doc = doc;
     this.switchTheme(theme);
@@ -155,13 +162,15 @@ export class Engine {
     addEventListener('dragover', this.onWinDragOver); addEventListener('drop', this.onWinDrop);
     if (import.meta.env.DEV) window.__app = this; // handy for debugging in the console
 
+    this.onResize(); // the phone may have been turned while the book was loading
     this.cameraTarget(); this.camPos.copy(this.tPos).add(new THREE.Vector3(0, 1.2, 1)); this.camLook.copy(this.tLook);
     this.emit('docVersion', this.doc.version); this.emit('spread', this.book.spread);
     this.emit('quality', { level: this.q, auto: this.autoQ });
     if (this.readOnly) this.emit('saveStatus', 'error');
     this.armMidnight();
     // build the scene's shader programs in parallel (KHR_parallel_shader_compile) instead of stalling the main thread inside the first render
-    await this.renderer.compileAsync(this.scene, this.camera).catch(() => {});
+    // three never settles this promise if a material is disposed meanwhile: start anyway after 5 s
+    await (this.compiled = Promise.race([this.renderer.compileAsync(this.scene, this.camera).catch(() => {}), new Promise(r => setTimeout(r, 5000))]));
     if (this.disposed) return;
     return new Promise(res => this.startLoop(res));
   }
@@ -223,12 +232,11 @@ export class Engine {
   private repaintAll = () => { this.book.markAll(); };
   private syncDoc = () => {
     this.audio.sync();
-    const th = this.theme, m = th.ui.mailbox, needScene = !!m && (!hasFont(m.nameFont) || !hasFont(m.bodyFont));
     const needPage = [...usedFonts(this.doc)].some(k => !hasFont(k as Parameters<typeof hasFont>[0]));
-    if (!needScene && !needPage) return;
-    void loadFonts(this.doc, th).then(() => {
+    if (!this.roomLacks.length && !needPage) return;
+    void loadFonts(this.doc, this.theme, 60_000).then(() => this.compiled).then(() => { // rebuilding disposes materials: never while they compile
       if (this.disposed) return;
-      if (needScene && this.theme === th && (hasFont(m!.nameFont) || hasFont(m!.bodyFont))) this.rebuildEnv();
+      if (this.roomLacks.some(k => hasFont(k))) this.rebuildEnv();
       if (needPage) this.book.markAll();
     });
   };
@@ -263,7 +271,7 @@ export class Engine {
   private spreadPages(): [Page | undefined, Page | undefined] { const s = this.book.spread, p = this.doc.pages; return s ? [p[2 * s - 3], p[2 * s - 2]] : [undefined, undefined]; }
   private switchTheme(th: Theme) {
     this.theme = th; this.zoom = 1; this.stagesDirty = true; this.needRender = true;
-    this.env?.dispose(); this.env = th.buildEnvironment(this.scene, this.renderer, QUALITY_LEVELS[this.q]!); this.applyShadows();
+    this.buildRoom();
     const ui = th.ui, r = document.documentElement.style;
     r.setProperty('--accent', ui.accent); r.setProperty('--accent-ink', ui.accentInk); r.setProperty('--glass', ui.glass); r.setProperty('--ink', ui.ink);
     r.setProperty('--wood', ui.bg);
@@ -343,13 +351,17 @@ export class Engine {
     this.emit('quality', { level: this.q, auto: this.autoQ });
   }
   /** Rebuild the current theme's room (fonts arrived / quality tier changed). */
+  private roomLacks: FontKey[] = []; // fonts the room was built without (still downloading): syncDoc rebuilds it when they come
+  private buildRoom() {
+    const m = this.theme.ui.mailbox; this.roomLacks = m ? [m.nameFont, m.bodyFont].filter(k => !hasFont(k)) : [];
+    this.env?.dispose(); this.env = this.theme.buildEnvironment(this.scene, this.renderer, QUALITY_LEVELS[this.q]!); this.applyShadows();
+  }
   private rebuildEnv() {
-    this.env?.dispose(); this.env = this.theme.buildEnvironment(this.scene, this.renderer, QUALITY_LEVELS[this.q]!);
-    this.applyShadows(); this.applyScene(); this.toys.build(this.doc.toys, this.theme);
+    this.buildRoom(); this.applyScene(); this.toys.build(this.doc.toys, this.theme);
   }
   /** Shadow map size of the current tier on every shadow-casting light; a resized map is freed so three reallocates it. */
   private applyShadows() {
-    const n = Math.min(QUALITY_LEVELS[this.q]!.shadow, this.maxShadow);
+    const n = QUALITY_LEVELS[this.q]!.shadow;
     this.scene.traverse(o => { if (o instanceof THREE.Light && o.castShadow && o.shadow && o.shadow.mapSize.x !== n) { o.shadow.mapSize.set(n, n); o.shadow.map?.dispose(); o.shadow.map = null; } });
     this.renderer.shadowMap.needsUpdate = true;
   }
@@ -366,7 +378,7 @@ export class Engine {
   }
   /** Hover lift of the photo under the pointer: repaints only the pages it leaves / enters (skipped on touch devices). */
   private setLift(v: { surf: string; id: string } | null) {
-    if (this.maxShadow === 2048 && v) return; // coarse pointer (touch): no hover cursor, skip extra page repaint
+    if (this.coarse && v) return; // touch: no hover cursor, skip extra page repaint
     const o = this.book.opts, cur = o.liftId; if ((v?.id ?? null) === cur) return;
     for (const s of [this.doc.cover, ...this.doc.pages]) if (s.elements.some(e => e.id === cur)) this.book.markDirty(s.id);
     o.liftId = v?.id ?? null; if (v) this.book.markDirty(v.surf);
@@ -568,9 +580,12 @@ export class Engine {
 
   /* ---------- loop ---------- */
   private startLoop(onFirstFrame: () => void) {
-    const clock = new THREE.Clock(), t0 = performance.now(), fr: number[] = []; let elapsed = 0, first = true;
-    this.renderer.setAnimationLoop(() => {
-      const raw = clock.getDelta(), dt = Math.min(raw, .05), { book, camera } = this;
+    const clock = new THREE.Clock(), t0 = performance.now(), fr: number[] = []; let elapsed = 0, first = true, frSum = 0, last = 0, ambient = false, capped = false;
+    this.renderer.setAnimationLoop(now => {
+      // only background motion (motes, ticks): 60 fps is enough on a 120–240 Hz screen; turns, camera moves and toy taps keep the full rate
+      if (ambient && now - last < 12.5) { capped = true; return; }
+      const delta = clock.getDelta(), raw = capped ? Math.min(delta, 1 / 60) : delta, dt = Math.min(delta, .05), { book, camera } = this;
+      last = now; capped = false; // a capped wait must not look like a slow machine to judgeQuality (raw)
       const sleep = document.hidden || (this.paused && !this.needRender && !book.dirty.size);
       if (sleep && !first) { this.video.sync(); return; }
       const needDraw = first || this.needRender;
@@ -601,16 +616,17 @@ export class Engine {
       const motesChanged = motes !== this.motes;
       if (motesChanged) { this.motes = motes; this.renderer.shadowMap.needsUpdate = true; } // gulls appear / vanish
       if (moved || toys === 'now' || ((toys === 'anim' || (this.env?.shadowsMove && motes && !this.paused)) && ++this.shadowTick % 3 === 0)) this.renderer.shadowMap.needsUpdate = true;
+      ambient = !moved && !camMoved && toys !== 'now';
       const shouldRender = needDraw || moved || camMoved || painted || !!book.videoSurf || toys !== null || !!this.toys.ringFor || motesChanged || envChanged !== false || this.renderer.shadowMap.needsUpdate;
       if (!shouldRender) return;
-      // skip the first 3 s (shader compile / texture uploads), paused frames and tab-switch gaps; judge every 120 rendered frames
-      if (!this.paused && raw < .25 && performance.now() - t0 > 3000) fr.push(raw);
-      if (fr.length === 120) {
-        const med = fr.sort((a, b) => a - b)[60]!, was = this.qProbe; fr.length = 0;
+      // skip the first 3 s (shader compile / texture uploads), paused frames and tab-switch gaps; judge every 120 rendered frames, sooner (≥ 12 frames, 3 s) when they crawl
+      if (!this.paused && raw < 1 && performance.now() - t0 > 3000) { fr.push(raw); frSum += raw; }
+      if (fr.length === 120 || (fr.length >= 12 && frSum > 3)) {
+        const med = fr.sort((a, b) => a - b)[fr.length >> 1]!, was = this.qProbe; fr.length = 0; frSum = 0;
         if (this.autoQ && !this.qStop) {
-          const r = judgeQuality(this.q, med, was, devicePixelRatio, this.maxShadow); this.qProbe = r.probe; this.qStop = !!r.stop;
+          const r = judgeQuality(this.q, med, was, devicePixelRatio); this.qProbe = r.probe; this.qStop = !!r.stop;
           if (was?.from === 0 && !r.stop) this.toast('Đã tối ưu hiển thị để lật sách mượt hơn — bấm để chọn chất lượng ⚙', this.mode === 'view' ? 'quality' : undefined);
-          if (r.q !== this.q) this.applyQuality(r.q, true);
+          if (r.q !== this.q) { this.applyQuality(r.q, true); try { sessionStorage.setItem(QUALITY_KEY, String(r.q)); } catch { /* storage off */ } }
         }
       }
       this.renderer.render(this.scene, camera);

@@ -9,7 +9,7 @@ export default defineConfig({
   server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:3000', '^/og/': 'http://127.0.0.1:3000' } }, // same origin: cookies + untainted canvas images
   preview: { port: 4173 },
   build: {
-    target: 'es2022',
+    target: ['es2020', 'chrome91', 'firefox90', 'safari15'], // the oldest browsers with WebGL2 worth serving (iOS 15)
     chunkSizeWarningLimit: 1200, // three.js alone is ~700 kB
     rollupOptions: { output: { manualChunks: (id: string) => (id.includes('node_modules/three/') ? 'three' : undefined) } },
   },

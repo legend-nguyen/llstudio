@@ -43,13 +43,14 @@ const me = () => useAccount.getState().user!;
 const getMe = async () => await api<User | undefined>('/api/me').catch(() => null) ?? null;
 
 export async function initAccount() {
+  const list = api<BookMeta[]>('/api/books'); list.catch(() => undefined); // together with /api/me, not after it; a guest's 401 is ignored
   const user = await getMe(); // signed out, offline or no API: guest
   // the user's own songs (titles for the player, the editor's library, the share dialog): loaded once, refreshed by the editor
   if (!user) { useAccount.setState({ store: new IndexedDbDocStore() }); void localAudio.list(); return; }
   useAccount.setState({ user }); void cloudAudio.list().catch(() => undefined);
   try {
     const last = localStorage.getItem(LAST(user));
-    const books = await api<BookMeta[]>('/api/books');
+    const books = await list;
     openBook(books.find(b => b.id === last)?.id ?? books[0]?.id ?? await createBook('playroom'));
   } catch (e) {
     console.error('[book-studio] Không mở được sách trên máy chủ — dùng sách trên máy này.', e);

@@ -49,17 +49,18 @@ export class ToyManager {
     return o ? (o.userData.id as string) : null;
   }
   hop(id: string) { const o = this.objs.get(id); if (o && o.hop <= 0) o.hop = 1; }
-  showRing(id: string | null) { this.ringFor = id; this.ring.visible = !!id; this.ringDirty = true; }
-  /** Returns how shadows are affected: 'now' (a toy was added/moved/removed or hops), 'anim' (spinners / ticks keep moving casters), or null. */
-  update(dt: number, paused: boolean, music = true): 'now' | 'anim' | null {
+  showRing(id: string | null) { this.ringFor = id; this.ring.visible = !!id; this.changed = this.ringDirty = true; }
+  /** Returns how shadows are affected: 'now' (a toy was added/moved/removed or hops), 'anim' (spinners / ticks keep moving casters),
+   *  'draw' (a tickNoShadow tick: only the picture changes), or null (nothing to draw). */
+  update(dt: number, paused: boolean, music = true): 'now' | 'anim' | 'draw' | null {
     if (!paused) this.clock += dt;
-    let res: 'now' | 'anim' | null = this.changed ? 'now' : null; this.changed = false;
+    let res: 'now' | 'anim' | 'draw' | null = this.changed ? 'now' : null; this.changed = false;
     for (const u of this.objs.values()) {
       if (u.hop > 0) { u.hop = Math.max(0, u.hop - dt * 1.7); const s = Math.sin((1 - u.hop) * Math.PI); u.inner.position.y = s * .2; u.inner.rotation.y += dt * 3 * s; res = 'now'; this.ringDirty = true; }
       if (paused) continue;
       const sps = u.inner.userData.spinners as Spinner[] | undefined, tick = u.inner.userData.tick as ((t: number) => void) | undefined;
-      if (sps) for (const sp of sps) { if (sp.music && !music) continue; if (sp.amp) sp.obj.rotation[sp.axis] = Math.sin(this.clock * sp.speed) * sp.amp; else sp.obj.rotation[sp.axis] += sp.speed * dt; res ??= 'anim'; }
-      if (tick) { tick(this.clock); if (!u.inner.userData.tickNoShadow) res ??= 'anim'; }
+      if (sps) for (const sp of sps) { if (sp.music && !music) continue; if (sp.amp) sp.obj.rotation[sp.axis] = Math.sin(this.clock * sp.speed) * sp.amp; else sp.obj.rotation[sp.axis] += sp.speed * dt; if (res !== 'now') res = 'anim'; }
+      if (tick) { tick(this.clock); if (u.inner.userData.tickNoShadow) res ??= 'draw'; else if (res !== 'now') res = 'anim'; }
     }
     if (this.ringFor) {
       const o = this.objs.get(this.ringFor);

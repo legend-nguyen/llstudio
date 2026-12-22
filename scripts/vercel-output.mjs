@@ -24,6 +24,12 @@ writeFileSync(out + '/config.json', JSON.stringify({
   version: 3,
   crons: [{ path: '/api/cron/gc', schedule: '0 3 * * *' }], // daily 03:00 UTC; needs CRON_SECRET in the Vercel env (else the route is 404)
   // /s/<token> and /og/<token>.jpg go to the function (the path reaches Fastify unchanged): crawlers get the book's Open Graph meta
-  routes: [{ handle: 'filesystem' }, { src: '/api(/.*)?', dest: '/api' }, { src: '/s/[^/]+/?', dest: '/api' }, { src: '/og/[^/]+\\.jpg', dest: '/api' }, { src: '/(.*)', dest: '/index.html' }], // SPA fallback (deep links)
+  routes: [
+    { handle: 'filesystem' }, { src: '/api(/.*)?', dest: '/api' }, { src: '/s/[^/]+/?', dest: '/api' }, { src: '/og/[^/]+\\.jpg', dest: '/api' },
+    { src: '/(assets|music)/.*', status: 404 }, // a chunk of an older deploy: not the SPA shell
+    { src: '/(.*)', dest: '/index.html' }, // SPA fallback (deep links)
+    // hashed file names never change; 'hit' = the file exists, so a 404 is not kept for a year
+    { handle: 'hit' }, { src: '/(assets|music)/.*', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, continue: true },
+  ],
 }, null, 1));
 console.log('vercel output ready:', out);

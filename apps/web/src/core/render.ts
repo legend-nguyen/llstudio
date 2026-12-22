@@ -28,10 +28,16 @@ export interface RenderCtx {
 
 /** Resolves when the eager page fonts (index.html) are loaded, or after 2.5 s at most. */
 const FONT_PROBES = ['800 40px "Inter Tight"', '400 20px Inter', 'italic 400 30px "Playfair Display"', '500 14px "JetBrains Mono"', '700 30px "Baloo 2"'];
+const sheetReady = () => new Promise<unknown>(r => { const l = document.getElementById('fonts') as HTMLLinkElement | null; if (!l || l.media === 'all') r(0); else { l.addEventListener('load', r); l.addEventListener('error', r); } });
 export const fontsReady = () => Promise.race([
-  Promise.all(FONT_PROBES.map(f => document.fonts.load(f, 'Aă'))),
+  sheetReady().then(() => Promise.all(FONT_PROBES.map(f => document.fonts.load(f, 'Aă')))),
   new Promise(r => setTimeout(r, 2500)),
 ]).catch(() => {});
+let early: Promise<unknown> | undefined;
+/** First thing on page load: the downloads start while the account and the book load, and their 2.5 s start counting. */
+export const startFonts = () => { void fontsReady(); early = new Promise(r => setTimeout(r, 2500)); };
+/** That running wait, once: it caps the font wait of the page's first book (late fonts repaint it). Later books wait in full. */
+export const earlyFontWait = () => { const p = early; early = undefined; return p ?? new Promise<never>(() => {}); };
 
 // Decorative page / 3D-scene fonts left out of index.html's render-blocking stylesheet: fetched once a book or theme needs them.
 const LAZY_FONTS: Partial<Record<FontKey, [query: string, probe: string]>> = {
@@ -65,11 +71,11 @@ function ensureFont(k: FontKey): Promise<void> {
   }
   return p;
 }
-/** Ensures any decorative font `doc` or `theme` (mailbox, couplets, porch plaque) uses is fetched and ready (≤ 2.5 s). */
-export const loadFonts = (doc: unknown, theme?: Pick<Theme, 'ui'>) => {
+/** Ensures any decorative font `doc` or `theme` (mailbox, couplets, porch plaque) uses is fetched and ready (waits ≤ `ms`). */
+export const loadFonts = (doc: unknown, theme?: Pick<Theme, 'ui'>, ms = 2500) => {
   const used = usedFonts(doc), m = theme?.ui.mailbox;
   if (m) used.add(m.nameFont).add(m.bodyFont);
-  return Promise.race([Promise.all([...used].map(k => ensureFont(k as FontKey))), new Promise(r => setTimeout(r, 2500))]).then(() => {});
+  return Promise.race([Promise.all([...used].map(k => ensureFont(k as FontKey))), new Promise(r => setTimeout(r, ms))]).then(() => {});
 };
 
 /* ---------- images ---------- */

@@ -7,9 +7,9 @@ import { renderPage, isAnimated, type RenderCtx } from './render';
 import { disposeTree } from './dispose';
 import type { Theme } from '../themes/types';
 
-/** k = canvas pixels per page unit: SHARP on the open spread, 1 elsewhere (2× on every page lagged). */
+/** k = canvas pixels per page unit: SHARP on the open spread (2× on every page lagged), 1 on the NEAR spreads around it, FAR on the rest (a long book kept every page at full size). */
 export interface PageSurface { id: string; cv: HTMLCanvasElement; ctx: Ctx2D; tex: THREE.CanvasTexture; t: number; k: number }
-const SHARP = 2;
+const SHARP = 2, NEAR = 2, FAR = .5;
 interface Tween { from: number; to: number; start: number; dur: number }
 export interface Turn { theta: number; dirty: boolean; tw: Tween | null; update(): void }
 export type Side = 'cover' | 'left' | 'right';
@@ -130,6 +130,7 @@ export class Book {
     this.turns = [coverTurn, ...leaves];
     this.spread = clamp(this.spread, 0, this.MAXS);
     this.turns.forEach((t, i) => { t.theta = i < this.spread ? Math.PI : 0; t.tw = null; t.dirty = true; });
+    doc.pages.forEach((p, i) => this.resize(this.surface(p.id), this.scaleFor(p.id, i)));
     this.paintAll();
   }
   dispose() {
@@ -152,17 +153,33 @@ export class Book {
     if (key === this.voiceKey) return;
     this.markDirty(this.voice?.surf); this.voice = v; this.voiceKey = key; this.markDirty(v?.surf);
   }
-  /** Resizes a surface's canvas (repainted on the next flush); the GPU texture is reallocated at the new size. */
-  private setScale(s: PageSurface, k: number) {
-    if (s.k === k) return;
-    const w = s.cv.width / s.k, h = s.cv.height / s.k;
-    s.cv.width = w * k; s.cv.height = h * k; s.k = k; s.tex.dispose(); this.dirty.add(s.id);
+  /** The scale page `i` (−1 = cover) should have on the current spread. Animating pages (and the page a clip plays on) stay 1×:
+   *  avoids reallocating/uploading 4× the pixels on hover or at 30 fps. */
+  private scaleFor(id: string, i: number) {
+    const d = Math.abs(this.spreadOfPage(i) - this.spread);
+    return d === 0 && !isAnimated(this.data(id)) && id !== this.videoSurf ? SHARP : d <= NEAR || i < 0 ? 1 : FAR;
   }
-  paintAll() { this.markAll(); this.flush(); }
-  flush(): boolean {
+  /** Resizing blanks the canvas: the caller repaints it. The GPU texture is reallocated at the new size. */
+  private resize(s: PageSurface, k: number): boolean {
+    if (s.k === k) return false;
+    const w = s.cv.width / s.k, h = s.cv.height / s.k;
+    s.cv.width = w * k; s.cv.height = h * k; s.k = k; s.tex.dispose(); return true;
+  }
+  private setScale(s: PageSurface, k: number): boolean {
+    if (!this.resize(s, k)) return false;
+    this.paint(s.id, this.playing.has(s.id)); this.dirty.delete(s.id); return true;
+  }
+  paintAll() { this.markAll(); this.flush(true); }
+  /** Repaints the dirty pages: those on the open spread now, the others one per call (a long book froze for half a second). */
+  flush(all = false): boolean {
     if (!this.dirty.size) return false;
-    for (const id of this.dirty) this.paint(id, this.playing.has(id));
-    this.dirty.clear(); return true;
+    const vis = this.visibleSurfaces(); let hidden = 1;
+    for (const id of this.dirty) {
+      const playing = this.playing.has(id);
+      if (!all && !playing && !vis.some(v => v.id === id) && hidden-- <= 0) continue;
+      this.paint(id, playing); this.dirty.delete(id);
+    }
+    return true;
   }
 
   // hovered / previewed pages play their animations at 30 fps
@@ -176,9 +193,14 @@ export class Book {
     for (const id of want) { this.playing.add(id); this.surface(id).t += dt; }
     this.frameAcc += dt;
     if (this.frameAcc > 1 / 30) { this.frameAcc = 0; for (const id of this.playing) this.dirty.add(id); }
-    // animating pages (and the page a clip plays on) stay 1×: avoids reallocating/uploading 4× the pixels on hover or at 30 fps
-    for (const s of this.surfaces.values()) this.setScale(s, vis.some(v => v.id === s.id) && !isAnimated(this.data(s.id)) && s.id !== this.videoSurf ? SHARP : 1);
-    return this.flush();
+    // one resize per frame: each one costs a repaint and an upload, together they made the turn stutter. While a page turns only FAR pages
+    // about to show (a jump over many spreads) grow to 1×; shortcut: the pages flying past in such a jump stay FAR, include them if it shows
+    let resized = false; const turning = this.isTurning(), pages = this.doc.pages;
+    for (let i = -1; i < pages.length && !resized; i++) {
+      const id = i < 0 ? 'cover' : pages[i]!.id, s = this.surfaces.get(id); if (!s) continue;
+      const k = this.scaleFor(id, i); if (!turning || (s.k < 1 && k >= 1)) resized = this.setScale(s, turning ? 1 : k);
+    }
+    return this.flush() || resized;
   }
 
   /* ---- turning ---- */
