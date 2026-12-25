@@ -21,6 +21,8 @@
     "audio:gc": "npm run audio:gc -w @bs/api",
     "storage:cors": "npm run storage:cors -w @bs/api --",
     "stats:maintain": "npm run stats:maintain -w @bs/api",
+    "music:push": "npm run music:push -w @bs/api",
+    "music:pull": "npm run music:pull -w @bs/api",
     "music:build": "node scripts/music-build.ts",
     "test": "vitest run",
     "lint": "eslint .",

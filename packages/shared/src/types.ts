@@ -1,5 +1,5 @@
-// Document model — every field mirrors what legacy reads/writes (templates.js, editor.js, render.js, main.js, chat.js).
-// Optional = legacy reads it with a fallback and the default document may omit it.
+// Document model — the saved and exported JSON.
+// Optional = read with a fallback; the default document may omit it.
 
 export type Anim = 'none' | 'float' | 'wiggle' | 'spin' | 'pulse' | 'bounce';
 export type FontKey = 'display' | 'body' | 'serif' | 'mono' | 'fun' | 'script' | 'hand' | 'brush';
@@ -120,7 +120,7 @@ export type ToyProps = Record<string, string | number>;
 export interface Toy { id: string; type: string; x: number; z: number; y: number; ry: number; s: number; props: ToyProps }
 
 export interface Doc {
-  /** Format marker in legacy (always 1 there); the port increments it on every change. */
+  /** Incremented on every change (always 1 in the oldest exports). */
   version: number;
   theme: string;
   site: SiteInfo; book: BookStyle; scene: SceneSettings; chat: ChatConfig;

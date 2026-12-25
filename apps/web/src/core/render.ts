@@ -1,5 +1,5 @@
-// Draws a page (cover or inner page) of the document into a 2D canvas. Port of legacy/src/core/render.js —
-// same numbers, same drawing order. Hit testing moved to @bs/shared (geometry.ts).
+// Draws a page (cover or inner page) of the document into a 2D canvas.
+// Hit testing is in @bs/shared (geometry.ts).
 import { expandTokens, type Anim, type ImageSize, type Background, type Doc, type Element, type FontKey, type ImageElement, type Surface, type TocElement, type VideoElement, type VoiceElement } from '@bs/shared';
 import type { Theme } from '../themes/types';
 import { rrect, type Ctx2D } from './canvas';

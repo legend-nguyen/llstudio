@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { keepVideos, publishedDoc, videoIds, type Doc } from '@bs/shared';
 import { and, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyReply } from 'fastify';
 import type { App } from './app';
 import { assetIds, assetUrls, sendAsset, SizeQuery } from './assets';
 import { audioIds, keepTracks, readyTracks, shareable, wishClips } from './audio';
@@ -128,7 +128,7 @@ export function shareRoutes(app: App, site: { indexHtml?: string; ogDefault?: Ui
   const secret = config.LIKE_COOKIE_SECRET;
 
   /** enabled → not expired (410) → unlocked or the owner (401). The errors say nothing about the book. */
-  async function gate(req: FastifyRequest, reply: FastifyReply, token: string) {
+  async function gate(reply: FastifyReply, token: string) {
     reply.header('X-Robots-Tag', 'noindex').header('Cache-Control', 'no-store');
     const [s] = await db.select({
       bookId: books.id, ownerId: books.ownerId, hash: bookShares.passwordHash, version: bookShares.passwordVersion, guestbook: bookShares.guestbookEnabled, autoApprove: bookShares.guestbookAutoApprove,
@@ -142,7 +142,7 @@ export function shareRoutes(app: App, site: { indexHtml?: string; ogDefault?: Ui
   app.addHook('preHandler', async (req, reply) => {
     const route = req.routeOptions.url;
     if (!route || !GATED.test(route) || route === '/api/s/:token/unlock') return;
-    const token = (req.params as { token: string }).token, s = await gate(req, reply, token);
+    const token = (req.params as { token: string }).token, s = await gate(reply, token);
     if (s.hash && !unlockValid(req.cookies[unlockCookie(token)], secret, token, s.version)
       && (await loadSessionUser(db, req, reply, config.COOKIE_SECURE))?.id !== s.ownerId) throw httpError(401, 'password_required', 'Cần mật khẩu để mở link này.');
     req.share = { bookId: s.bookId, ownerId: s.ownerId, guestbook: s.guestbook, autoApprove: s.autoApprove }; // routes reuse it instead of looking the token up again
@@ -153,7 +153,7 @@ export function shareRoutes(app: App, site: { indexHtml?: string; ogDefault?: Ui
   const recent = sql`now() - make_interval(secs => ${FAIL_WINDOW / 1000})`;
   const failKey = (bookId: string, ip: string) => and(eq(shareUnlockFails.bookId, bookId), eq(shareUnlockFails.ip, ip));
   app.post('/api/s/:token/unlock', { config: publicLimit(30), schema: { params: TokenParams, body: z.object({ password: z.string().max(128) }) } }, async (req, reply) => {
-    const { token } = req.params, s = await gate(req, reply, token);
+    const { token } = req.params, s = await gate(reply, token);
     if (!s.hash) return reply.code(204).send();
     // counted before the (slow) check, atomically: parallel tries each see their own number, so only 5 ever reach verifyPassword.
     // A row older than the window starts over.

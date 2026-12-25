@@ -1,4 +1,4 @@
-// 🧸 Cảnh 3D tab panels (legacy renderLeft 'scene' / rScene): toy library + room list, toy inspector or sun settings.
+// 🧸 Cảnh 3D tab panels: toy library + room list, toy inspector or sun settings.
 import type { Toy } from '@bs/shared';
 import { useDoc, useEngine } from '../engineContext';
 import { useUi } from '../store';

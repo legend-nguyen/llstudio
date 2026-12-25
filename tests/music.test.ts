@@ -1,11 +1,11 @@
 // Phase 14a music rules: TrackRef schema + migration, spread → track, playlist order, theme switch, scheduler, credits check.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AUDIO_LIMITS, CONVERT_MSG, defaultMusic, mapTracks, nextIndex, parseDoc, quotaError, resolveTrack, sniffAudio, swapThemeMusic, trackLimitError, trackRefs, trackUsage, type MusicSettings, type PageMusic, type TrackRef } from '@bs/shared';
+import { AUDIO_LIMITS, CONVERT_MSG, defaultMusic, mapTracks, nextIndex, parseDoc, quotaError, resolveTrack, sniffAudio, trackLimitError, trackRefs, trackUsage, type PageMusic, type TrackRef } from '@bs/shared';
 import { Scheduler } from '../apps/web/src/core/audio/synth';
 import { learnTrack, setUserTracks, trackInfo } from '../apps/web/src/core/audio/tracks';
 import { THEMES } from '../apps/web/src/themes';
-import { missingCredits, parseCredits, slug } from '../scripts/music-build';
+import { missingCredits, missingFiles, parseCredits, slug } from '../scripts/music-build';
 
 const fixture = () => JSON.parse(readFileSync(new URL('../fixtures/playroom-default.json', import.meta.url), 'utf8')) as { music?: unknown; pages: { music?: unknown }[] };
 const UUID = '0b8f3c1e-4a2d-4f6b-9c3e-1d2f3a4b5c6d';
@@ -47,16 +47,6 @@ describe('playlist order', () => {
   });
 });
 
-describe('theme switch', () => {
-  it('replaces only the old theme refs, keeps uploads and other themes', () => {
-    const m: MusicSettings = { ...defaultMusic([]), playlist: ['theme:sea/a', `audio:${UUID}`, 'gen:waves', 'gen:lofi'] };
-    const pages: { music?: PageMusic }[] = [{ music: 'gen:waves' }, { music: 'silence' }, { music: `audio:${UUID}` }, {}];
-    swapThemeMusic(m, pages, { key: 'sea', gen: ['waves'] }, ['gen:forest']);
-    expect(m.playlist).toEqual(['gen:forest', `audio:${UUID}`, 'gen:lofi']);
-    expect(pages).toEqual([{ music: 'gen:forest' }, { music: 'silence' }, { music: `audio:${UUID}` }, {}]);
-  });
-});
-
 describe('themes', () => {
   for (const t of Object.values(THEMES)) if (!t.comingSoon) it(`${t.key}: default playlist resolves to a generated track`, () => {
     expect(t.music.defaultPlaylist.length).toBeGreaterThan(0);
@@ -85,6 +75,7 @@ describe('music:build credits', () => {
     expect(missingCredits(['sea/a.mp3'], parseCredits(md))).toEqual([]);
     expect(missingCredits(['sea/a.mp3', 'sea/b.mp3', 'love/c.mp3'], parseCredits(md))).toHaveLength(2);
   });
+  it('names credited files that are not on disk', () => expect(missingFiles(['sea/a.mp3'], parseCredits(md))).toEqual(['sea/b.mp3']));
   it('makes TrackRef-safe ids', () => expect(slug('Bé Ngủ Ngon Đêm')).toBe('be-ngu-ngon-dem'));
 });
 

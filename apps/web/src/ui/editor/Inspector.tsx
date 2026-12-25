@@ -1,4 +1,4 @@
-// Right panel of the Pages tab (legacy rElement / rPagePanel), same sections, labels and option lists.
+// Right panel of the Pages tab: the selected element, or the page.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DAY_TOKEN, PX, PY, expandTokens, type Element, type FilterPreset, type ImageElement, type Page, type PageMusic, type Surface, type VoiceElement } from '@bs/shared';
 import { allTracks } from '../../core/audio/tracks';

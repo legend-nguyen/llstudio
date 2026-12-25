@@ -1,7 +1,7 @@
 // Phase 21a: the account's video clips. The browser trims and converts (WebCodecs) and PUTs the MP4 straight to the bucket
 // through a presigned URL; this server only signs, checks the first 512 KB (ftyp + mvhd duration) and deletes.
 import { randomUUID } from 'node:crypto';
-import { isMp4, keepVideos, mp4DurationMs, quotaError, VIDEO_LIMITS, videoIds, type Doc } from '@bs/shared';
+import { isMp4, keepVideos, mp4DurationMs, quotaError, VIDEO_LIMITS, type Doc } from '@bs/shared';
 import { and, desc, eq, inArray, isNotNull, lt, ne, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import type { App } from './app';
@@ -25,12 +25,6 @@ export async function readyVideos(db: Db | Tx, owner: string | SQL, ids: string[
     .where(and(eq(videoClips.ownerId, owner), inArray(videoClips.id, valid), eq(videoClips.status, 'ready'), confirmed ? isNotNull(videoClips.rightsConfirmedAt) : undefined));
   return new Set(rows.map(r => r.id));
 }
-/** The doc without video elements whose clip is not one of `owner`'s ready (with `confirmed`: shareable) clips. */
-export const storableVideos = async (db: Db | Tx, owner: string | SQL, doc: Doc, confirmed = false) => {
-  const ok = await readyVideos(db, owner, videoIds(doc), confirmed);
-  return keepVideos(doc, id => ok.has(id));
-};
-
 export type VideoUrls = Record<string, { url: string; expiresAt: Date }>;
 /** Signed GET URLs (same hour-bucket signing as images) of `owner`'s ready clips among `ids`; `confirmed` for share links. */
 export async function videoUrls(db: Db | Tx, storage: BucketStorage | null, owner: string, ids: string[], confirmed = false): Promise<VideoUrls> {

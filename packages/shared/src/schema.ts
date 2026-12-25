@@ -1,5 +1,5 @@
-// zod mirror of types.ts. Defaults = the fallbacks legacy applies when reading (render.js `||`/`??`, main.js, book.js),
-// so older/hand-made docs parse to the same picture legacy would paint; complete docs round-trip unchanged.
+// zod mirror of types.ts. Defaults fill what older/hand-made docs omit,
+// so they keep the picture they always had; complete docs round-trip unchanged.
 import { z } from 'zod';
 import type { Doc, TrackRef } from './types';
 import { isTrackRef } from './music';

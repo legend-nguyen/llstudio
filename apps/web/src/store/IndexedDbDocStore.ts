@@ -1,5 +1,5 @@
-// Persistence (IndexedDB — images can be several MB, too big for localStorage). Same DB/store/key as legacy
-// (legacy/src/core/store.js), so a doc saved by the legacy app opens here and vice versa.
+// Persistence (IndexedDB — images can be several MB, too big for localStorage). The DB/store/key names
+// are fixed: guest books saved by the first version of the app must still open.
 // The only module that touches IndexedDB or doc.assets.
 import { DATA_URL, mapStrings, parseDoc, uid, type Doc, type DocStore, type ImageSize, type NormalizedImage, type TrackRef } from '@bs/shared';
 import { normalizeImage } from '../core/images/normalize';
@@ -41,7 +41,7 @@ export class IndexedDbDocStore implements DocStore {
   /** Data-URL images the last load() moved into the 'assets' store (the one-time "Đã tối ưu N ảnh" toast). */
   migrated = 0;
 
-  /** null = nothing saved or storage unavailable (as legacy). Throws ZodError if the saved doc is invalid,
+  /** null = nothing saved or storage unavailable. Throws ZodError if the saved doc is invalid,
    *  so the caller never silently saves a default doc over it. */
   async load(): Promise<Doc | null> {
     const raw = await tx<unknown>('readonly', s => s.get(KEY)).catch(() => null);
@@ -106,7 +106,7 @@ export class IndexedDbDocStore implements DocStore {
     for (const r of this.images.values()) assets[r.id] = await blobToDataUrl(r.full);
     return { ...doc, assets };
   }
-  // legacy replaced the asset table on import; merging keeps images the current doc still points to
+  // merged, not replaced: keeps images the current doc still points to
   async importDoc(json: unknown) { const { doc } = await this.absorb(parseDoc(json)); await loadTheme(doc.theme); return doc; } // the editor applies it at once (Engine.applyDoc is sync)
   // guest songs only: an account's 'audio:' refs need the account
   async trackSource(ref: TrackRef) { return ref.startsWith('local:') ? localSource(ref) : null; }

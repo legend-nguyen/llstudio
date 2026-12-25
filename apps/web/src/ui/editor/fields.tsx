@@ -1,4 +1,4 @@
-// Typed inspector fields (legacy editor.js `F` form builder). A field is bound to a value through a Binding;
+// Typed inspector fields. A field is bound to a value through a Binding;
 // `bind(obj, 'bg.color', onSet)` makes one from a typed dot path. Inputs are uncontrolled: live on 'input',
 // commit on native 'change', and re-synced from the data on every render and on controller.onLive (drag, nudge,
 // inline typing) unless focused — so per-move values never go through React state.
@@ -101,7 +101,7 @@ export function CropField({ src, ar, bx, by }: { src: string; ar: number; bx: Bi
   </Row>;
 }
 
-/** <select>, or `seg` = the legacy segmented buttons (click commits). */
+/** <select>, or `seg` = segmented buttons (click commits). */
 export function SelectField<V extends string | number>({ label, b, opts, seg }: { label: string; b: Binding<V | undefined>; opts: readonly (readonly [V, string])[]; seg?: boolean }) {
   const pick = (raw: string) => opts.find(o => String(o[0]) === raw)?.[0];
   const ref = useNative<HTMLSelectElement>(() => String(b.get() ?? ''), (raw, live) => { const v = pick(raw); if (v !== undefined) b.set(v, live); });

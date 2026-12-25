@@ -8,8 +8,9 @@ dist/
 .env.*
 !.env.example
 
-# brand build inputs/outputs (font: see brand/llstudio/GUIDELINES.md)
+# brand build input (font: see brand/llstudio/GUIDELINES.md)
 brand/_font/
-brand/renders/
-brand/logo-concepts/renders/
 .vercel/
+
+# theme song sources: in the bucket (npm run music:pull)
+assets-src/music/*/

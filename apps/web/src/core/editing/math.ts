@@ -1,4 +1,4 @@
-// Pure maths of the stage gestures (legacy editor.js stMove), all in canvas px. No DOM.
+// Pure maths of the stage gestures, all in canvas px. No DOM.
 import { snapAxis, snapCandidates, toLocal, type Element, type ElementBase } from '@bs/shared';
 
 type Box = Pick<ElementBase, 'x' | 'y' | 'w' | 'h' | 'rot'>;

@@ -1,5 +1,8 @@
 # Nguồn nhạc
 
+File nhạc gốc không nằm trong git mà ở bucket, dưới `music-src/` (cần `S3_*` trong `.env`): `npm run music:pull` tải file còn thiếu về
+trước khi dựng; thêm hoặc thay file thì chạy `npm run music:push`.
+
 `npm run music:build` chỉ dựng nhạc khi **mọi** file trong `assets-src/music/<chủ đề>/` có một dòng ở bảng dưới
 (cột `file` = `<chủ đề>/<tên file>`, chủ đề: playroom, sea, nature, wedding, love, winter, tet). Nguồn phải là link http(s).
 Chỉ dòng trong bảng được đọc; không dùng ký tự `|` trong ô.

@@ -1,4 +1,4 @@
-// Canvas helpers from legacy/src/core/util.js.
+// Canvas helpers.
 export type Ctx2D = CanvasRenderingContext2D;
 // iOS 15 / Chrome < 99 have WebGL2 but no roundRect: every page would throw. Radii used here: a number or [tl, tr, br, bl].
 if (typeof CanvasRenderingContext2D !== 'undefined' && !('roundRect' in CanvasRenderingContext2D.prototype)) {

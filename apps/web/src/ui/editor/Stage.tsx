@@ -1,4 +1,4 @@
-// HTML overlay glued to each visible 3D page (legacy buildStages/draw). React renders the stage DOM when the
+// HTML overlay glued to each visible 3D page. React renders the stage DOM when the
 // visible surfaces or the doc version change; the engine frame loop positions it (registerStage), the controller
 // paints hover / drag previews / guides into it directly.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -38,7 +38,7 @@ function Stage({ id }: { id: string }) {
       onDrop={e => { e.preventDefault(); e.stopPropagation(); el.current!.classList.remove('drop'); void ctl.drop(e.nativeEvent, id); }}>
       <div className="tag">{id === 'cover' ? '📕 Bìa sách' : `Trang ${idx + 1} · ${data?.title || ''}`}</div>
       <div className="surf" style={{ width: PX, height: surfH(id) }}>
-        {/* class "layer" as in legacy (it also picks up the layer-list styles, harmless for absolute children) */}
+        {/* class "layer" also picks up the layer-list styles, harmless for absolute children */}
         <div className="layer">
           <div ref={hov} className="box hov" style={{ display: 'none' }} />
           {selEl && !crop && <SelectionBox el={selEl} inline={!!inline} />}

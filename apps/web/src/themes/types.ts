@@ -1,4 +1,4 @@
-// The theme contract (legacy/src/themes/index.js). Everything theme-specific lives in a Theme object.
+// The theme contract. Everything theme-specific lives in a Theme object.
 import type * as THREE from 'three';
 import type { Doc, FontKey, QualityLevel, ToyProps, TrackRef } from '@bs/shared';
 import type { GenTrack } from '../core/audio/synth';

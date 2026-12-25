@@ -102,7 +102,7 @@ const toys: Record<string, ToyDef> = {
         m.rotation.z = k * Math.PI / 2; head.add(m);
       });
       const pin = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), paint(P.yellow)); pin.position.z = .01; head.add(pin);
-      // `??` kept from legacy: props come from user JSON and may lack speed
+      // props come from user JSON and may lack speed
       const spinners: Spinner[] = [{ obj: head, axis: 'z', speed: -((p.speed as number | undefined) ?? 1.6) }];
       g.userData.spinners = spinners;
       return g;

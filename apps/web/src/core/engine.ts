@@ -1,4 +1,4 @@
-// The app object of legacy main.js: renderer, scene, camera choreography, view-mode interaction, loop, commit/save.
+// The app object: renderer, scene, camera choreography, view-mode interaction, loop, commit/save.
 // React owns the DOM chrome; it talks to the engine through methods and the typed events below.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -306,7 +306,6 @@ export class Engine {
     this.paused = v;
     if (v) this.video.sync(); else this.needRender = true;
   }
-  // legacy Editor.enter() / exit()
   setMode(m: Mode) {
     if (m === this.mode) return;
     this.slides.stop(); this.closeLightbox(); this.setLift(null); this.setCropping(null); this.audio.stopVoice();

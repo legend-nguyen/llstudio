@@ -4,7 +4,7 @@ import type { StickerDef } from '../types';
 import { cloud } from './backgrounds';
 import { P } from './palette';
 
-// `b ?? a`: legacy assigned `undefined` to fillStyle, which canvas ignores (keeps the previous colour, always `a` there).
+// `b ?? a`: assigning `undefined` to fillStyle is ignored by canvas (it keeps the previous colour, always `a` there).
 const centered = (c: Ctx2D, w: number, h: number, f: () => void) => { const s = Math.min(w, h); c.save(); c.translate(w / 2, h / 2); c.scale(s / 100, s / 100); f(); c.restore(); };
 const stickers: Record<string, StickerDef> = {
   star: { label: 'Ngôi sao', draw: (c, w, h, a) => centered(c, w, h, () => { c.fillStyle = a; c.beginPath(); for (let i = 0; i <= 10; i++) { const r = i % 2 ? 21 : 48, an = i / 10 * Math.PI * 2 - Math.PI / 2; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); } c.closePath(); c.lineJoin = 'round'; c.strokeStyle = a; c.lineWidth = 6; c.fill(); c.stroke(); }) },

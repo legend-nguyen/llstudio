@@ -1,4 +1,4 @@
-// Legacy app.toast(): one message at a time, shown 2.2 s (6 s when it has an action). Lives outside the lazy editor (the exit toast shows in view mode).
+// One message at a time, shown 2.2 s (6 s when it has an action). Lives outside the lazy editor (the exit toast shows in view mode).
 import { useEffect, useState } from 'react';
 import { useEngine } from './engineContext';
 import { useUi } from './store';

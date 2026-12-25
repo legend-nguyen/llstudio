@@ -51,7 +51,7 @@ function LockScreen({ token }: { token: string }) {
 export function App() {
   const mode = useUi(s => s.mode), tab = useUi(s => s.tab), store = useAccount(s => s.store), sharedError = useAccount(s => s.sharedError), sharedLock = useAccount(s => s.sharedLock);
   const shared = store instanceof SharedDocStore;
-  // legacy CSS switches the chrome on body.edit / body.tab-*
+  // app.css switches the chrome on body.edit / body.tab-*
   useEffect(() => { document.body.className = (mode === 'edit' ? 'edit ' : '') + 'tab-' + tab; }, [mode, tab]);
   return (
     <>

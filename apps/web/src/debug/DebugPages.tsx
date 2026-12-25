@@ -1,5 +1,5 @@
 // Dev-only `/#debug-pages`: the cover + every page of the default doc painted by renderPage on plain 2D canvases
-// (no 3D), to compare side by side with legacy. Same paint context as legacy book.js (t = 1.4 static, hint on pages).
+// (no 3D), with a static paint context (t = 1.4, hint on pages).
 // A theme selector switches the doc; below the pages, galleries of the theme's backgrounds, arts and stickers.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COVER_H, PX, PY } from '@bs/shared';

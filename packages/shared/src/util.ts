@@ -1,4 +1,4 @@
-// Pure helpers from legacy/src/core/util.js (canvas helpers mkCanvas/rrect live in apps/web/src/core/canvas.ts).
+// Pure helpers (canvas helpers mkCanvas/rrect live in apps/web/src/core/canvas.ts).
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const ease = (t: number) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;

@@ -1,4 +1,4 @@
-// Element factories + page templates (port of legacy/src/core/templates.js). Theme-agnostic: colours come from theme.palette.
+// Element factories + page templates. Theme-agnostic: colours come from theme.palette.
 import { uid, PX, PY } from '@bs/shared';
 import type { BubbleElement, ButtonElement, Element, ImageElement, Page, ShapeElement, StickerElement, TextElement, TocElement, VideoElement, VoiceElement } from '@bs/shared';
 import type { Palette, Theme } from '../themes/types';
@@ -17,7 +17,7 @@ export const ELEMENT_TYPES = {
   video: { label: 'Video', icon: '🎬' },
 };
 export type ElementKind = keyof typeof ELEMENT_TYPES;
-/** Any field of any element type (templates override freely, as legacy does). */
+/** Any field of any element type (templates override freely). */
 type NoType<T> = Omit<T, 'type'>;
 export type ElementOverrides = Partial<NoType<TextElement> & NoType<ButtonElement> & NoType<ImageElement> & NoType<StickerElement> & NoType<BubbleElement> & NoType<ShapeElement> & NoType<TocElement> & NoType<VoiceElement> & NoType<VideoElement>>;
 

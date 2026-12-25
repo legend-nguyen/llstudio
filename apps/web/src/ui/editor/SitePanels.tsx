@@ -1,4 +1,4 @@
-// 🌐 Website & chủ đề tab panels (legacy renderLeft 'site' / rSite): themes, cover colours, data; hero, CTA and chat.
+// 🌐 Website & chủ đề tab panels: themes, cover colours, data; hero, CTA and chat.
 import { CHAT_PLACEHOLDER, type ChatIcon } from '@bs/shared';
 import { Fragment, useEffect, useState } from 'react';
 import { THEMES } from '../../themes';

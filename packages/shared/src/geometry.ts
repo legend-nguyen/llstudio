@@ -1,4 +1,4 @@
-// Canvas-px geometry for elements (legacy render.js hitTest/toLocal, editor.js chip bounds + move snapping).
+// Canvas-px geometry for elements: hit testing and move snapping.
 import type { Element, ElementBase } from './types';
 
 type Box = Pick<ElementBase, 'x' | 'y' | 'w' | 'h' | 'rot'>;
@@ -18,14 +18,7 @@ export function hitTest<E extends Element>(data: { elements: E[] }, x: number, y
   }
   return null;
 }
-/** Axis-aligned bounds of the rotated box. */
-export function rotatedBounds(el: Box) {
-  const a = (el.rot || 0) * Math.PI / 180, cx = el.x + el.w / 2, cy = el.y + el.h / 2, k = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
-  const xs = k.map(([sx, sy]) => cx + sx * el.w / 2 * Math.cos(a) - sy * el.h / 2 * Math.sin(a));
-  const ys = k.map(([sx, sy]) => cy + sx * el.w / 2 * Math.sin(a) + sy * el.h / 2 * Math.cos(a));
-  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
-}
-/** Snap lines while moving: surface edges/centre + edges/centres of the other visible elements (unrotated boxes, as legacy). */
+/** Snap lines while moving: surface edges/centre + edges/centres of the other visible elements (unrotated boxes). */
 export function snapCandidates(elements: Element[], excludeId: string, W: number, H: number) {
   const others = elements.filter(q => q.id !== excludeId && !q.hidden);
   return {

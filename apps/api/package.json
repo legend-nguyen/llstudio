@@ -12,7 +12,9 @@
     "assets:gc": "tsx scripts/assets-gc.ts",
     "audio:gc": "tsx scripts/audio-gc.ts",
     "storage:cors": "tsx scripts/storage-cors.ts",
-    "stats:maintain": "tsx scripts/stats-maintain.ts"
+    "stats:maintain": "tsx scripts/stats-maintain.ts",
+    "music:push": "tsx scripts/music-src.ts push",
+    "music:pull": "tsx scripts/music-src.ts pull"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",

@@ -21,14 +21,6 @@ export function nextIndex(mode: MusicMode, i: number, n: number, step = 1, rnd =
   return (((i + step) % n) + n) % n;
 }
 
-/** Theme switch: the old theme's refs (its gen: names, theme:<old>/…) give way to the new theme's defaults; uploads stay. Mutates. */
-export function swapThemeMusic(music: MusicSettings, pages: { music?: PageMusic }[], old: { key: string; gen: readonly string[] }, defaults: readonly TrackRef[]) {
-  const mine = (r: string) => r.startsWith(`theme:${old.key}/`) || (r.startsWith('gen:') && old.gen.includes(r.slice(4)));
-  let put = false;
-  music.playlist = [...new Set(music.playlist.flatMap(r => !mine(r) ? [r] : put ? [] : (put = true, defaults)))];
-  for (const p of pages) if (p.music && mine(p.music)) { if (defaults[0]) p.music = defaults[0]; else delete p.music; }
-}
-
 /* ---------- uploads (phase 14b) ---------- */
 export const isUpload = (r: string) => r.startsWith('audio:') || r.startsWith('local:');
 const MB = 1024 * 1024;
@@ -41,7 +33,6 @@ export const VOICE_LIMITS = { trackBytes: 2 * MB, trackMs: 120_000, account: { c
 export const limitsOf = (kind: AudioKind = 'music') => (kind === 'voice' ? VOICE_LIMITS : AUDIO_LIMITS);
 export const AUDIO_EXT = { 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/webm': 'webm' } as const;
 export type AudioMime = keyof typeof AUDIO_EXT;
-export const AUDIO_MIMES = Object.keys(AUDIO_EXT) as AudioMime[];
 export const CONVERT_MSG = 'Hãy đổi sang mp3 trước khi tải lên';
 export const RIGHTS_LABEL = 'Tôi có quyền sử dụng và chia sẻ bản nhạc này';
 export const VOICE_RIGHTS_LABEL = 'Đây là giọng của tôi, hoặc tôi có quyền dùng bản ghi này';

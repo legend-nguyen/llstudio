@@ -1,4 +1,4 @@
-// Left panel of the Pages tab (legacy renderLeft): element tiles, uploads, arts, stickers, page templates.
+// Left panel of the Pages tab: element tiles, uploads, arts, stickers, page templates.
 import { useReducer, useState, type ReactNode } from 'react';
 import { PX, PY } from '@bs/shared';
 import type { AddSpec } from '../../core/editing/controller';

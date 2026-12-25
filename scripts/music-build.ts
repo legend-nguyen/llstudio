@@ -1,6 +1,6 @@
 // `npm run music:build`: CC0 music from assets-src/music/<theme>/* → apps/web/public/music/<theme>/<id>.<hash>.m4a
 // (two-pass loudnorm to −16 LUFS / −1.5 dBTP, AAC 96 kbps) + apps/web/src/themes/music.manifest.ts.
-// Needs ffmpeg + ffprobe on PATH. Every file needs a complete row in assets-src/music/CREDITS.md, or nothing is built.
+// The sources are git-ignored and kept in the bucket: `npm run music:pull` first. Needs ffmpeg + ffprobe on PATH. Every file needs a complete row in assets-src/music/CREDITS.md, or nothing is built.
 // Runs on Node's type stripping (no build step): erasable TypeScript only.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -31,6 +31,8 @@ export function missingCredits(files: string[], credits: Map<string, Credit>): s
     return c.title && c.license && /^https?:\/\//.test(c.sourceUrl) ? [] : [`${f}: CREDITS.md row needs title, license and an http(s) source`];
   });
 }
+/** Credited files that are not on disk: building without them would delete their shipped songs. */
+export const missingFiles = (files: string[], credits: Map<string, Credit>) => [...credits.keys()].filter(f => !files.includes(f));
 /** TrackRef-safe id from a file name ('Bé Ngủ Ngon.mp3' → 'be-ngu-ngon'). */
 export const slug = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|-+$/g, '') || 'track';
 
@@ -46,6 +48,7 @@ function main() {
   }
   const creditsPath = join(src, 'CREDITS.md'), credits = parseCredits(existsSync(creditsPath) ? readFileSync(creditsPath, 'utf8') : '');
   const bad = missingCredits(files, credits); if (bad.length) fail(bad.join('\n'));
+  const gone = missingFiles(files, credits); if (gone.length) fail(`not in assets-src/music (run \`npm run music:pull\`, or remove the CREDITS.md row): ${gone.join(', ')}`);
   if (!has('ffmpeg') || !has('ffprobe')) { console.log('music:build skipped: ffmpeg / ffprobe not found on PATH — install ffmpeg and rerun. Nothing was changed.'); return; }
 
   const manifest: Record<string, object[]> = {};

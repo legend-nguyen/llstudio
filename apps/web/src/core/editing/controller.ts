@@ -1,4 +1,4 @@
-// Stage interaction + element / page operations of the editor (legacy ui/editor.js without the HTML).
+// Stage interaction + element / page operations of the editor.
 // Selection, inline editing and toasts are engine state (typed events → zustand → React re-render).
 // Per-pointer-move work (hover box, drag preview of the selection box, snap guides, inspector numbers) is
 // written straight into the stage DOM registered by <Stage>; React catches up on pointerup with engine.commit().
@@ -26,7 +26,7 @@ export const isPhoto = (el: Element): el is ImageElement => el.type === 'image' 
 export const surfH = (id: string) => id === 'cover' ? COVER_H : PY;
 export const boxStyle = (el: Pick<Element, 'x' | 'y' | 'w' | 'h' | 'rot'>) => ({ left: el.x + 'px', top: el.y + 'px', width: el.w + 'px', height: el.h + 'px', transform: `rotate(${el.rot || 0}deg)` });
 
-/** Floating chip above the rotated box, clamped to the page (legacy draw()). */
+/** Floating chip above the rotated box, clamped to the page. */
 export function chipStyle(el: Element) {
   const a = (el.rot || 0) * Math.PI / 180, cx = el.x + el.w / 2, cy = el.y + el.h / 2, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
   const ys = c.map(([sx, sy]) => cy + sx * el.w / 2 * Math.sin(a) + sy * el.h / 2 * Math.cos(a)), xs = c.map(([sx, sy]) => cx + sx * el.w / 2 * Math.cos(a) - sy * el.h / 2 * Math.sin(a));
