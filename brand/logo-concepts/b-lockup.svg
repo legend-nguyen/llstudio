@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 256" width="900" height="256"><title>LLStudio lockup b</title>
-<g><path fill="#111" d="M32 32H92V164H152V224H32Z"/>
-<path fill="#111" d="M224 224H164V92H104V32H224Z"/>
-<circle fill="#111" cx="128" cy="128" r="20"/></g>
-<text x="272" y="166" font-family="'Baloo 2','Arial Rounded MT Bold','Segoe UI',Arial,sans-serif" font-weight="800" font-size="112" fill="#111">LLStudio</text>
-</svg>
